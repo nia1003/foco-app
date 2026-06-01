@@ -56,7 +56,7 @@ interface PetRendererProps {
   style?: StyleProp<ViewStyle>; 
   force2D?: boolean;
   level?: number;
-  scaleMultiplier?: number; // 新增模型放大倍率
+  scaleMultiplier?: number;
 }
 
 export function PetRenderer({ 
@@ -66,7 +66,7 @@ export function PetRenderer({
   style, 
   force2D = false, 
   level = 1, 
-  scaleMultiplier = 1 // 預設倍率為 1
+  scaleMultiplier = 1
 }: PetRendererProps) {
   const [modelLoaded, setModelLoaded] = useState(false);
   
@@ -89,16 +89,16 @@ export function PetRenderer({
     }
 
     if (activeModelUri) {
-      // 乘上放大倍率
       const finalScale = (pet.scale || 1) * scaleMultiplier;
 
       return (
         <View style={[{ width: size, height: size, justifyContent: 'center', alignItems: 'center' }, style]}>
           {!modelLoaded && (
             <View style={[StyleSheet.absoluteFill, { justifyContent: 'center', alignItems: 'center' }]}>
+              {/* 將百分比改為使用傳入的 size 計算絕對數值，徹底防止圖片過大 */}
               <Image
                 source={activeImage}
-                style={{ width: '80%', height: '80%', opacity: 0.5 }}
+                style={{ width: size * 0.4, height: size * 0.4, opacity: 0.2 }}
                 resizeMode="contain"
               />
             </View>

@@ -67,7 +67,7 @@ export const PETS: Pet[] = [
     image: require('../assets/pets/rabbit.png'),
     upgradeImage: require('../assets/pets/rabbit.png'),
     modelUri: require('../assets/models/rabbit.glb'),
-    // upgradeModelUri: require('../assets/models/rabbit_upgrade.glb'), 待檔案備妥後開啟
+    upgradeModelUri: require('../assets/models/rabbit_upgrade.glb'),
     scale: 1.8,
     rotation: [0, -1.57, 0], 
     position: [0, 0, 0], 

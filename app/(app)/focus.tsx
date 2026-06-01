@@ -43,13 +43,13 @@ export default function FocusScreen() {
   const staticPetId = paramPetId || 'sunion';
   const activePetDef = PETS.find((p) => p.id === staticPetId) ?? PETS.find((p) => p.id === 'sunion') ?? PETS[0];
 
+  // 關鍵修復：加入 p.id === activePetDef.id，確保能精準抓到資料庫中該寵物的紀錄
   const resolvedPetRecord = allPets.find((p) =>
+    p.id === activePetDef.id ||
     p.name?.toLowerCase() === activePetDef.name.toLowerCase() ||
     p.name?.toLowerCase() === activePetDef.id.toLowerCase()
   );
 
-  // 如果找不到合法 UUID，拿第一隻合法的 UUID 來擋，避免報錯。
-  // 但是 static_pet_id 依然會傳遞給下一頁
   const dbPetId = resolvedPetRecord?.id ?? allPets[0]?.id ?? 'unknown';
 
   const { play, playToggle } = useSound();

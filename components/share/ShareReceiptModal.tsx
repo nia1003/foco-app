@@ -36,16 +36,6 @@ const MONO = Platform.OS === 'ios' ? 'Courier New' : 'monospace';
 const RULE = '- - - - - - - - - - - - - - - - - - - -';
 const UNLOCKED_PETS = PETS.filter((p) => !p.locked);
 
-function resolvePetIdFromStore(activePetName?: string | null): string {
-  if (!activePetName) return 'sunion';
-  const match = UNLOCKED_PETS.find(
-    (p) =>
-      p.name.toLowerCase() === activePetName.toLowerCase() ||
-      p.id === activePetName.toLowerCase(),
-  );
-  return match?.id ?? 'sunion';
-}
-
 interface Props {
   visible: boolean;
   onClose: () => void;
@@ -117,42 +107,26 @@ export function ShareReceiptModal({
 
   const prevVisible = useRef(false);
 
+  // 關鍵修復：每次打開 Modal 時，直接使用全域狀態庫中你最後選擇的寵物 (activePet)
   useEffect(() => {
     if (visible && !prevVisible.current) {
       setShareTab('receipt');
       setSessionIndex(0);
-      
-      let targetId = null;
-      if (sessions && sessions.length > 0) {
-        const sortedOverall = [...sessions].sort((a, b) => 
-          new Date(b.started_at || 0).getTime() - new Date(a.started_at || 0).getTime()
+
+      let targetId = 'sunion';
+      if (activePet) {
+        const match = UNLOCKED_PETS.find(p =>
+          p.id === activePet.id ||
+          p.id === activePet.name?.toLowerCase() ||
+          p.name.toLowerCase() === activePet.name?.toLowerCase()
         );
-        const latestSession = sortedOverall[0];
-        
-        if (latestSession) {
-           if ((latestSession as any).static_pet_id) {
-             targetId = (latestSession as any).static_pet_id;
-           } else if (latestSession.pet_id) {
-             const matchStatic = UNLOCKED_PETS.find(p => p.id === latestSession.pet_id);
-             if (matchStatic) {
-               targetId = matchStatic.id;
-             } else {
-               const dbPet = allPets.find(p => p.id === latestSession.pet_id);
-               const nameToMatch = dbPet ? dbPet.name : latestSession.pet_id;
-               const match = UNLOCKED_PETS.find(p => 
-                 p.id === nameToMatch.toLowerCase() || p.name.toLowerCase() === nameToMatch.toLowerCase()
-               );
-               if (match) targetId = match.id;
-             }
-           }
-        }
+        if (match) targetId = match.id;
       }
-      
-      if (!targetId) targetId = resolvePetIdFromStore(activePet?.name);
+
       setSelectedPetId(targetId);
     }
     prevVisible.current = visible;
-  }, [visible, sessions, allPets, activePet?.name]);
+  }, [visible, activePet]);
 
   useEffect(() => {
     setSessionIndex(0);
@@ -194,7 +168,6 @@ export function ShareReceiptModal({
 
   const receiptPetDef = UNLOCKED_PETS.find((p) => p.id === selectedPetId) ?? UNLOCKED_PETS.find(p => p.id === 'sunion') ?? UNLOCKED_PETS[0];
 
-  // 獲取目前寵物的等級與判斷是否顯示進化圖
   const currentDbPet = allPets.find(p => p.id === selectedPetId || p.name?.toLowerCase() === selectedPetId.toLowerCase());
   const currentPetLevel = currentDbPet?.level ?? 1;
   const isEvolved = currentPetLevel >= 5;
