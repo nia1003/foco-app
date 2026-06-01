@@ -31,6 +31,7 @@ import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useSound } from '@/components/SoundProvider';
 import { AppBackground } from '@/components/ui/AppBackground';
+import { DotBackground } from '@/components/ui/DotBackground';
 import { useAppTheme } from '@/hooks/useAppTheme';
 import { FocoBar } from '@/components/layout/FocoBar';
 import { PetRenderer } from '@/components/pets/PetRenderer';
@@ -102,8 +103,8 @@ function TaskCard({
           height: 135,
           borderRadius: 16,
           backgroundColor: cardBg,
-          borderWidth: StyleSheet.hairlineWidth,
-          borderColor: surfaces.panelBorder,
+          borderWidth: 1,
+          borderColor: 'rgba(26,22,34,0.10)',
           paddingHorizontal: 18,
           paddingVertical: 16,
           position: 'relative',
@@ -761,7 +762,7 @@ export default function HomeScreen() {
 
           {/* ═══════════════ PAGE 2: light dashboard ═══════════════ */}
           <View style={[styles.page2, { backgroundColor: page2Bg }]}>
-            <AppBackground />
+            <DotBackground />
 
             {/* Page 2 top bar — reuse FocoBar so safe-area + style match Tasks/Stats */}
             <FocoBar

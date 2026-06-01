@@ -7,7 +7,7 @@ import {
   View,
 } from 'react-native';
 import { Trash2 } from 'lucide-react-native';
-import { AppBackground } from '@/components/ui/AppBackground';
+import { DotBackground } from '@/components/ui/DotBackground';
 import { FocoBar } from '@/components/layout/FocoBar';
 import { useAuthStore } from '@/stores/authStore';
 import { usePetStore } from '@/stores/petStore';
@@ -101,7 +101,7 @@ function MissionTaskCard({
 
 export default function MissionsScreen() {
   const s = useThemedStyles(createMissionGridStyles);
-  const { isDark, surfaces } = useAppTheme();
+  const { surfaces } = useAppTheme();
   const [tab, setTab]                 = useState<TabType>('task');
   const [addTaskOpen, setAddTaskOpen] = useState(false);
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
@@ -161,7 +161,7 @@ export default function MissionsScreen() {
 
   return (
     <View style={s.root}>
-      <AppBackground />
+      <DotBackground />
       <FocoBar avatar={settingsAvatar} avatarUri={avatarUri} />
 
       <ScrollView
