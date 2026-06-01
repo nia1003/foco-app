@@ -48,7 +48,10 @@ import type { HomeStats } from '@/services/focoService';
 import { mockPets } from '@/data/mockData';
 import { isMockPetId, resolveLaunchPetId } from '@/lib/focusSession';
 import { resolveTaskIcon } from '@/lib/taskIcon';
+import { Colors } from '@/constants/theme';
 import type { Task } from '@/types';
+
+const TASK_CARD_COLORS = [Colors.taskCardPurple, Colors.taskCardBlue, Colors.taskCardLime];
 
 const { width: SCREEN_W, height: SCREEN_H } = Dimensions.get('window');
 const PET_CARD_W    = Math.round(SCREEN_W * 0.72);
@@ -81,16 +84,19 @@ function formatDeadline(deadlineAt: string | null | undefined): { label: string;
 // ── TaskCard ──────────────────────────────────────────────────────────────────
 function TaskCard({
   task,
+  colorIndex,
   onPress,
   onEdit,
   onDelete,
 }: {
   task: Task;
+  colorIndex: number;
   onPress: () => void;
   onEdit: () => void;
   onDelete: () => void;
 }) {
   const { colors, surfaces } = useAppTheme();
+  const cardBg = TASK_CARD_COLORS[colorIndex % 3];
   const deadline = formatDeadline(task.deadline_at);
   const taskStyles = useMemo(
     () =>
@@ -99,7 +105,7 @@ function TaskCard({
           width: 137,
           height: 135,
           borderRadius: 16,
-          backgroundColor: surfaces.panelBg,
+          backgroundColor: cardBg,
           borderWidth: StyleSheet.hairlineWidth,
           borderColor: surfaces.panelBorder,
           paddingHorizontal: 18,
@@ -152,7 +158,7 @@ function TaskCard({
         },
         deadlineOverdue: { color: colors.error },
       }),
-    [colors, surfaces],
+    [colors, surfaces, cardBg],
   );
 
   const handleMenu = () => {
@@ -763,7 +769,7 @@ export default function HomeScreen() {
             {/* Page 2 top bar — reuse FocoBar so safe-area + style match Tasks/Stats */}
             <FocoBar
               back
-              backUp
+              backDown
               onBack={goToPage1}
               avatar={displayName[0]?.toUpperCase() ?? '?'}
               avatarUri={avatarUri}
@@ -781,7 +787,7 @@ export default function HomeScreen() {
                 <>
                   <Text style={[styles.greetName, { color: colors.ink }]}>Hi {displayName},</Text>
                   <Text style={[styles.greetSub, { color: colors.inkSoft }]}>
-                    welcome to the headspace.
+                    welcome to FOCO.
                   </Text>
 
                   {/* Stats preview row */}
@@ -823,10 +829,11 @@ export default function HomeScreen() {
                       nestedScrollEnabled
                       keyboardShouldPersistTaps="handled"
                     >
-                      {dailyTasks.map((task) => (
+                      {dailyTasks.map((task, i) => (
                         <TaskCard
                           key={task.id}
                           task={task}
+                          colorIndex={i}
                           onPress={() => goFocus(task)}
                           onEdit={() => setEditTaskId(task.id)}
                           onDelete={() => confirmDeleteTask(task)}
@@ -847,10 +854,11 @@ export default function HomeScreen() {
                       nestedScrollEnabled
                       keyboardShouldPersistTaps="handled"
                     >
-                      {deadlineTasks.map((task) => (
+                      {deadlineTasks.map((task, i) => (
                         <TaskCard
                           key={task.id}
                           task={task}
+                          colorIndex={i}
                           onPress={() => goFocus(task)}
                           onEdit={() => setEditTaskId(task.id)}
                           onDelete={() => confirmDeleteTask(task)}

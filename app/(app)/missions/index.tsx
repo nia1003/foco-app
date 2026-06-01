@@ -24,6 +24,9 @@ import { AddTaskModal } from '@/components/tasks/AddTaskModal';
 import { TaskIcon } from '@/components/tasks/TaskIcon';
 import { TaskDetailModal } from '../../../components/tasks/TaskDetailModal';
 import { resolveTaskIcon } from '@/lib/taskIcon';
+import { Colors } from '@/constants/theme';
+
+const TASK_CARD_COLORS = [Colors.taskCardPurple, Colors.taskCardBlue, Colors.taskCardLime];
 import {
   createMissionGridStyles,
   type MissionGridStyles,
@@ -44,24 +47,28 @@ function formatDeadline(deadlineAt: string | null | undefined): { label: string;
 function MissionTaskCard({
   task,
   styles: s,
+  bgColor,
   onOpen,
   onStart,
   onDelete,
 }: {
   task: Task;
   styles: MissionGridStyles;
+  bgColor: string;
   onOpen: () => void;
   onStart: () => void;
   onDelete: () => void;
 }) {
-  const { colors } = useAppTheme();
   const deadline = formatDeadline(task.deadline_at);
 
   return (
-    <View style={s.taskCard}>
+    <View style={[s.taskCard, { backgroundColor: bgColor }]}>
       <TouchableOpacity style={s.taskOpenArea} onPress={onOpen} activeOpacity={0.78}>
         <View style={s.taskTextBlock}>
           <Text style={s.taskTitle} numberOfLines={2}>{task.title}</Text>
+          <Text style={{ fontSize: 13, color: 'rgba(26,22,34,0.38)', marginTop: 2 }}>
+            {task.duration_min}m
+          </Text>
           {deadline ? (
             <Text style={[s.deadlineBadge, deadline.overdue && s.deadlineOverdue]} numberOfLines={1}>
               {deadline.label}
@@ -206,11 +213,12 @@ export default function MissionsScreen() {
 
         {tabTasks.length > 0 && (
           <View style={s.taskGrid}>
-            {tabTasks.map((task: Task) => (
+            {tabTasks.map((task: Task, i: number) => (
               <MissionTaskCard
                 key={task.id}
                 styles={s}
                 task={task}
+                bgColor={TASK_CARD_COLORS[i % 3]}
                 onOpen={() => { play('tap'); setSelectedTaskId(task.id); }}
                 onStart={() => startFocus({ taskMode: 'existing', selectedTaskId: task.id })}
                 onDelete={() => { play('tap'); handleDeleteTask(task.id, task.title); }}

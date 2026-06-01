@@ -97,7 +97,7 @@ export function createMissionGridStyles({ colors, surfaces, screenBg }: AppTheme
       alignItems: 'center',
       justifyContent: 'center',
     },
-    taskTitle: { fontSize: 13, fontWeight: '700', color: colors.ink, lineHeight: 17 },
+    taskTitle: { fontSize: 15, fontWeight: '700', color: colors.ink, lineHeight: 20 },
     emptyText: {
       fontSize: 13,
       color: colors.inkFaint,
