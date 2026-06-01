@@ -55,6 +55,36 @@ export const authService = {
     return data;
   },
 
+  /**
+   * OTP 註冊後補齊 profile。
+   * Auth metadata 驅動前端顯示；public.users 是 session / stats 相關資料的 FK root。
+   */
+  completeProfile: async (name: string, password: string) => {
+    const trimmedName = name.trim();
+    const {
+      data: { user },
+      error: userError,
+    } = await supabase.auth.getUser();
+    if (userError) throw userError;
+    if (!user) throw new Error('Not signed in');
+
+    const { data, error } = await supabase.auth.updateUser({
+      password,
+      data: { name: trimmedName },
+    });
+    if (error) throw error;
+
+    const { error: profileError } = await supabase
+      .from('users')
+      .upsert(
+        { id: user.id, email: user.email, name: trimmedName },
+        { onConflict: 'id' },
+      );
+    if (profileError) throw profileError;
+
+    return data;
+  },
+
   /** 登出 */
   logout: async () => {
     const { error } = await supabase.auth.signOut();

@@ -17,14 +17,14 @@
 
 ## Bug 清單
 
-以下為本輪要修的四個 bug。開始實作前，仍需在重現時補上實際錯誤訊息、相關截圖或 console / Supabase log。
+以下為本輪要修的四個 bug。Phase 0 已先把每個 bug 轉成可重現、可驗收的工作項目；實際裝置截圖與完整 console / Supabase log 仍需在各修復 Phase 跑 manual smoke 時補齊。
 
 | Bug | 使用者可見症狀 | 預期行為 | 實際行為 | 重現步驟 | 平台 / 環境 | 相關截圖或 log |
 | --- | --- | --- | --- | --- | --- | --- |
-| Bug 1 - Auth / Profile 流程錯誤 | 登入、註冊、設定 profile 時會跳出 bug | 使用者可完成登入 / 註冊 / profile 設定，錯誤訊息清楚且不阻塞正常流程 | 流程中跳出錯誤，目前需補實際錯誤文字與觸發點 | 待重現：登入、註冊、新使用者 profile setup、既有使用者 restore session | iOS / Android / Expo Go 待確認 | 待補 |
-| Bug 2 - 專注追蹤數據不足 | 目前 session 只追蹤 `pause`、`left app` | 能追蹤更完整且可分析的專注事件或統計資料 | 可用資料過少，後續洞察與分類不夠可靠 | 待確認目前 event source 與資料保存位置 | iOS / Android 待確認 | 待補 |
-| Bug 3 - 輸入時鍵盤遮住頁面區塊 | 使用者輸入時，鍵盤會擋住表單或按鈕 | 鍵盤彈出時頁面應往上推，仍能看到正在輸入的欄位與主要操作 | 畫面區塊被鍵盤遮住 | 待重現：登入 / 註冊 / profile / 任務輸入 / reflection 文字輸入 | iOS / Android 鍵盤行為需分開驗證 | 待補 |
-| Bug 4 - 分類邏輯不穩或不夠準 | session 分類結果需要優化 | 分類可參考最近幾次專注平均，降低單次 session 波動 | 目前分類可能過度依賴單次資料 | 待確認分類 source of truth 與目前公式 | Stats / Analysis 相關流程 | 待補 |
+| Bug 1 - Auth / Profile 流程錯誤 | 登入、註冊、設定 profile 時會跳出 bug | 使用者可完成登入 / 註冊 / profile 設定；無效帳密或缺少必填欄位時顯示可理解錯誤，且不造成卡死或錯誤 route | 流程中跳出錯誤；實際錯誤文字與觸發點需在 Phase 1 以 console / Supabase response 補齊 | 1. 冷啟 app，使用既有帳號登入。2. 登出後建立新帳號。3. 完成 profile setup。4. 關閉並重開 app，驗證既有 session restore。5. 分別輸入錯誤密碼與缺少必填欄位確認錯誤狀態 | iOS / Android / Expo Go 皆需跑；Phase 0 尚未取得真機截圖 | Phase 0 未取得 runtime log；Phase 1 需保存 sanitized auth / profile error |
+| Bug 2 - 專注追蹤數據不足 | 目前 session 只追蹤 `pause`、`left app` | 能追蹤更完整且可分析的專注事件或統計資料，且新增資料可被 session-complete、Stats 或後續分類讀取 | 可用資料過少，後續洞察與分類不夠可靠 | 1. 建立任務並開始 Focus。2. 暫停 / 繼續至少 2 次。3. 將 app background 再 foreground。4. 完成本次 session 並送出 Reflection。5. 檢查送往 `session-complete` 的 payload 與 session row 是否只有 pause / left app 類資料 | iOS / Android 需分別確認 background / foreground tracking；Phase 0 僅完成 source-of-truth 初查 | 已知 source of truth：`app/(app)/focus.tsx` -> `types/SessionPayload` -> `supabase/functions/session-complete/index.ts`；Phase 2 補 payload / DB evidence |
+| Bug 3 - 輸入時鍵盤遮住頁面區塊 | 使用者輸入時，鍵盤會擋住表單或按鈕 | 鍵盤彈出時頁面應往上推，仍能看到正在輸入的欄位與主要操作 | 畫面區塊被鍵盤遮住 | 1. 在 login email / password 欄位叫出鍵盤。2. 在 signup email / password 欄位叫出鍵盤。3. 在 profile setup 表單叫出鍵盤。4. 在 Home 任務輸入欄叫出鍵盤。5. 在 Reflection 文字輸入欄叫出鍵盤。6. 驗證主要 CTA 未被鍵盤遮住且可點擊 | iOS / Android 鍵盤行為需分開驗證；Phase 0 尚未跑 simulator / 真機 | Phase 0 文件化重現範圍；Phase 4 需補 before / after 截圖或 manual smoke 結果 |
+| Bug 4 - 分類邏輯不穩或不夠準 | session 分類結果需要優化 | 分類可參考最近 3 到 5 次專注平均，降低單次 session 波動；單次 session 結果仍以 `quality_score` 驅動 | 目前分類可能過度依賴單次資料 | 1. 準備同一使用者最近多筆 session。2. 建立一筆異常高或異常低品質 session。3. 進入 Analysis / Stats。4. 檢查分類是否因單次異常完全翻轉。5. 確認單次 session 畫面不顯示 DISC label | Stats / Analysis 相關流程；Phase 0 僅完成 source-of-truth 初查 | 已知相關入口：`app/(app)/analysis.tsx`、`app/(app)/stats.tsx`、`services/focoService.ts` 的 session 讀取；Phase 3 補公式 evidence |
 
 ## 成功標準
 
@@ -77,6 +77,13 @@
 - 每個 bug 都有預期行為與驗收條件。
 - 已知測試基準寫回本文件或後續開發日誌。
 
+Phase 0 基準結果（2026-06-01）：
+
+- `npm.cmd run typecheck`：失敗，既有 TypeScript / dependency baseline 卡在 `components/pets/PetRenderer.tsx`，包含 `@react-three/fiber`、`@react-three/drei` 型別或套件找不到，以及 JSX intrinsic elements `group`、`primitive`、`ambientLight`、`directionalLight` 不存在。
+- `npm.cmd test -- --runInBand`：失敗，5 個 test suites 通過、1 個 suite 失敗。失敗 suite 為 `__tests__/reflection-submit.test.tsx`，原因是 Jest 環境載入 `services/audioService.ts` 時找不到 native module `ExponentAV`。
+- 本次 Phase 0 未修改 app code；上述失敗先記為修復前 baseline，不視為後續 bug fix regression。
+- Phase 1 到 Phase 4 若新增或修改測試，需避免把上述既有 baseline 誤判成本次變更造成。
+
 ## Phase 1 - Auth / Profile 流程錯誤
 
 目的：
@@ -113,6 +120,14 @@
 - 無效帳密或缺少必填欄位時，顯示可理解的錯誤，不造成卡死或錯誤 route。
 - App 重開後有效 session 可以 restore；失效 session 會乾淨回到登入流程。
 - 若無法寫自動化測試，manual smoke test 步驟已記錄。
+
+Phase 1 結果（2026-06-01）：
+
+- Root cause：OTP 註冊流程會先建立 Supabase auth user，DB trigger 因此用預設值建立 `public.users.name = 'User'`；profile setup 後只更新 auth metadata，沒有同步 `public.users`，造成 profile source of truth 分裂。
+- 修正：新增 `authService.completeProfile()`，在 OTP profile setup 時同時更新 Supabase Auth metadata 與 `public.users`；`stores/authStore.updateProfile()` 的設定頁改名也同步 upsert `public.users`。
+- Regression test：新增 `__tests__/auth-profile.test.ts`，覆蓋 onboarding profile setup 與設定頁改名的 Auth metadata / `public.users` 同步。
+- 驗證：`npm.cmd test -- auth-profile.test.ts --runInBand` 通過，2 tests passed。
+- 整體 gate：`npm.cmd run typecheck` 仍因 Phase 0 baseline 的 `components/pets/PetRenderer.tsx` Three 型別問題失敗；`npm.cmd test -- --runInBand` 目前 6 suites passed、1 suite failed，失敗仍為 Phase 0 baseline 的 `ExponentAV` native module mock 缺失。
 
 ## Phase 2 - 專注追蹤數據擴充
 
@@ -286,8 +301,8 @@ Manual smoke test 視 bug 範圍選跑：
 
 | Phase | 狀態 | 備註 |
 | --- | --- | --- |
-| Phase 0 - Triage 與基準確認 | 未開始 | 已收到 bug 概要，待補 log / 截圖 / 精確重現 |
-| Phase 1 - Auth / Profile 流程錯誤 | 未開始 | P0，優先處理 |
+| Phase 0 - Triage 與基準確認 | 完成 | 已補重現矩陣與測試 baseline；runtime log / 截圖留到各修復 Phase 補 evidence |
+| Phase 1 - Auth / Profile 流程錯誤 | 完成 | 已修正 profile source of truth 分裂並補 auth-profile regression test；仍需真機 smoke 登入 / 註冊 / restore |
 | Phase 2 - 專注追蹤數據擴充 | 未開始 | 需確認資料表與 payload contract |
 | Phase 3 - 分類邏輯優化 | 未開始 | 參考最近 3 到 5 次專注平均 |
 | Phase 4 - 鍵盤遮擋輸入區塊 | 未開始 | 需 iOS / Android manual smoke |

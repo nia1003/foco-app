@@ -22,7 +22,7 @@ import { FocoBar } from '@/components/layout/FocoBar';
 import { useAppTheme } from '@/hooks/useAppTheme';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 import { createAuthFormStyles } from '@/styles/authForm.styles';
-import { supabase } from '@/lib/supabase';
+import { authService } from '@/services/authService';
 
 export default function ProfileScreen() {
   const { screenBg, colors } = useAppTheme();
@@ -41,12 +41,7 @@ export default function ProfileScreen() {
     play('transition_up');
     try {
       setLoading(true);
-      // 更新密碼與名字到 Supabase auth user
-      const { error } = await supabase.auth.updateUser({
-        password,
-        data: { name: name.trim() },
-      });
-      if (error) throw error;
+      await authService.completeProfile(name, password);
       router.push('/(auth)/focus-type');
     } catch (err: any) {
       Alert.alert('設定失敗', err.message ?? '請稍後再試');
