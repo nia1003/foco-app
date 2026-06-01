@@ -95,8 +95,8 @@ function TaskCard({
   onEdit: () => void;
   onDelete: () => void;
 }) {
-  const { colors, surfaces } = useAppTheme();
-  const cardBg = TASK_CARD_COLORS[colorIndex % 3];
+  const { colors, surfaces, isDark } = useAppTheme();
+  const cardBg = isDark ? surfaces.panelBg : TASK_CARD_COLORS[colorIndex % 3];
   const deadline = formatDeadline(task.deadline_at);
   const taskStyles = useMemo(
     () =>
@@ -810,7 +810,7 @@ export default function HomeScreen() {
                         lbl: 'streak\ndays',
                       },
                     ] as { val: string; lbl: string }[]).map((item) => (
-                      <View key={item.lbl} style={[styles.statsTile, { backgroundColor: surfaces.panelBg }]}>
+                      <View key={item.lbl} style={[styles.statsTile, { backgroundColor: isDark ? surfaces.panelBg : '#E6E6E6' }]}>
                         <Text style={[styles.statsTileVal, { color: colors.ink }]}>{item.val}</Text>
                         <Text style={[styles.statsTileLbl, { color: colors.inkSoft }]}>{item.lbl}</Text>
                       </View>

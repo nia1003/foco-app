@@ -104,6 +104,7 @@ function MissionTaskCard({
 
 export default function MissionsScreen() {
   const s = useThemedStyles(createMissionGridStyles);
+  const { isDark, surfaces } = useAppTheme();
   const [tab, setTab]                 = useState<TabType>('task');
   const [addTaskOpen, setAddTaskOpen] = useState(false);
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
@@ -218,7 +219,7 @@ export default function MissionsScreen() {
                 key={task.id}
                 styles={s}
                 task={task}
-                bgColor={TASK_CARD_COLORS[i % 3]}
+                bgColor={isDark ? surfaces.panelBg : TASK_CARD_COLORS[i % 3]}
                 onOpen={() => { play('tap'); setSelectedTaskId(task.id); }}
                 onStart={() => startFocus({ taskMode: 'existing', selectedTaskId: task.id })}
                 onDelete={() => { play('tap'); handleDeleteTask(task.id, task.title); }}
