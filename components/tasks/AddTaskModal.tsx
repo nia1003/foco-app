@@ -17,7 +17,7 @@ import { TaskIcon } from '@/components/tasks/TaskIcon';
 import { TaskIconPickerContent } from '@/components/tasks/TaskIconPickerContent';
 import { DEFAULT_TASK_ICON, type TaskIconValue } from '@/lib/taskIcon';
 import { createTask } from '@/services/focoService';
-import type { Task } from '@/types';
+import type { Task, TaskCategory } from '@/types';
 
 const INK = '#1a1622';
 const WHEEL_ITEM_HEIGHT = 34;
@@ -27,6 +27,7 @@ const WEEKDAYS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 
 interface Props {
   visible: boolean;
+  category?: TaskCategory;
   defaultDurationMin: number;
   userId: string | null;
   onClose: () => void;
