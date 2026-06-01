@@ -114,7 +114,7 @@ function TaskCard({
           lineHeight: 20,
         },
         textBlock: { paddingRight: 24, alignItems: 'flex-start' },
-        title: { fontSize: 13, fontWeight: '700', color: colors.ink, lineHeight: 17 },
+        title: { fontSize: 15, fontWeight: '700', color: colors.ink, lineHeight: 20 },
         iconWrap: {
           position: 'absolute',
           left: 16,
@@ -177,6 +177,10 @@ function TaskCard({
 
       <View style={taskStyles.textBlock}>
         <Text style={taskStyles.title} numberOfLines={2}>{task.title}</Text>
+
+        <Text style={{ fontSize: 13, color: colors.inkFaint, marginTop: 2 }}>
+          {task.duration_min}m
+        </Text>
 
         {/* Deadline badge */}
         {deadline && (
