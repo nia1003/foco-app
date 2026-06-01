@@ -24,6 +24,7 @@ import {
 import { useAuthStore } from '@/stores/authStore';
 import { usePreferencesStore } from '@/stores/preferencesStore';
 import { audioService } from '@/services/audioService';
+import { ensureNotificationPermissions } from '@/lib/notifications';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { SoundProvider } from '@/components/SoundProvider';
@@ -48,6 +49,7 @@ export default function RootLayout() {
   // 初始化 Audio + 恢復 Token Session
   useEffect(() => {
     audioService.init();
+    ensureNotificationPermissions().catch(() => {});
     hydratePrefs();
     restoreSession();
   }, [restoreSession, hydratePrefs]);

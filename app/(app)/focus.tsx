@@ -9,6 +9,7 @@ import {
   View,
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { FocusBgmSheet } from '@/components/focus/FocusBgmSheet';
 import { FocoBar } from '@/components/layout/FocoBar';
 import { AppBackground } from '@/components/ui/AppBackground';
 import { WavyTimer } from '@/components/ui/WavyTimer';
@@ -20,6 +21,12 @@ import { useAuthStore } from '@/stores/authStore';
 import { usePetStore } from '@/stores/petStore';
 import { useSound } from '@/components/SoundProvider';
 import { resolveLaunchPetId } from '@/lib/focusSession';
+import {
+  cancelFocusTimerEnd,
+  scheduleFocusTimerEnd,
+} from '@/lib/notifications';
+import { bgmService } from '@/services/bgmService';
+import { usePreferencesStore } from '@/stores/preferencesStore';
 import type { SessionPayload } from '@/types';
 
 export default function FocusScreen() {
@@ -55,8 +62,13 @@ export default function FocusScreen() {
 
   const { play, playToggle } = useSound();
   const { screenBg, colors, surfaces } = useAppTheme();
+  const bgmTrack = usePreferencesStore((s) => s.bgmTrack);
+  const bgmVolume = usePreferencesStore((s) => s.bgmVolume);
+  const prefsHydrated = usePreferencesStore((s) => s.hydrated);
   const [showQuitModal, setShowQuitModal] = React.useState(false);
+  const [showBgmSheet, setShowBgmSheet] = React.useState(false);
   const [submitting, setSubmitting] = React.useState(false);
+  const [bgmActive, setBgmActive] = React.useState(false);
 
   // Use a ref so handleEnd always reads the latest value and stale closures can't freeze the screen
   const submittingRef = useRef(false);
@@ -67,6 +79,7 @@ export default function FocusScreen() {
   const {
     phase,
     paused,
+    secs,
     mm,
     ss,
     progress,
@@ -88,10 +101,25 @@ export default function FocusScreen() {
     useCallback(() => {
       setTaskId(resolvedTaskId);
       start();
+      void scheduleFocusTimerEnd(durationSeconds);
+
+      let cancelled = false;
+      (async () => {
+        if (!prefsHydrated) return;
+        if (bgmTrack === 'off') return;
+        await bgmService.setVolume(bgmVolume);
+        await bgmService.play(bgmTrack);
+        if (!cancelled) setBgmActive(true);
+      })();
+
       return () => {
+        cancelled = true;
+        void cancelFocusTimerEnd();
+        void bgmService.stop();
+        setBgmActive(false);
         reset();
       };
-    }, [durationSeconds, resolvedTaskId]),
+    }, [durationSeconds, resolvedTaskId, prefsHydrated, bgmTrack, bgmVolume]),
   );
 
   // Float + subtle pulse when running
@@ -138,6 +166,9 @@ export default function FocusScreen() {
     if (submittingRef.current) return;
     submittingRef.current = true;
     setSubmitting(true);
+    void cancelFocusTimerEnd();
+    void bgmService.stop();
+    setBgmActive(false);
 
     const snap = getSnapshot();
     const now = Date.now();
@@ -204,8 +235,42 @@ export default function FocusScreen() {
       <View style={styles.content}>
         {/* Header */}
         <View style={styles.header}>
-          <Text style={[styles.headerTitle, { color: colors.inkSoft }]}>Flow State · {durationMin}m</Text>
-          {taskTitle ? <Text style={[styles.taskName, { color: colors.ink }]}>{taskTitle}</Text> : null}
+          <View style={styles.headerTopRow}>
+            <View style={styles.headerSpacer} />
+            <TouchableOpacity
+              style={[
+                styles.bgmBtn,
+                {
+                  borderColor: surfaces.dividerStrong,
+                  backgroundColor: bgmActive
+                    ? surfaces.ctaBg
+                    : 'rgba(255,255,255,0.5)',
+                },
+              ]}
+              onPress={() => {
+                play('tap');
+                setShowBgmSheet(true);
+              }}
+              disabled={submitting}
+              activeOpacity={0.85}
+              accessibilityLabel="環境音"
+            >
+              <Text
+                style={[
+                  styles.bgmBtnIcon,
+                  { color: bgmActive ? surfaces.ctaText : colors.inkSoft },
+                ]}
+              >
+                ♪
+              </Text>
+            </TouchableOpacity>
+          </View>
+          <Text style={[styles.headerTitle, { color: colors.inkSoft }]}>
+            Flow State · {durationMin}m
+          </Text>
+          {taskTitle ? (
+            <Text style={[styles.taskName, { color: colors.ink }]}>{taskTitle}</Text>
+          ) : null}
         </View>
 
         {/* Wavy ring + pet + countdown */}
@@ -252,8 +317,16 @@ export default function FocusScreen() {
               submitting && { opacity: 0.65 },
             ]}
             onPress={() => {
-              playToggle(paused); // paused→resume: toggle_on; running→pause: toggle_off
-              paused ? resume() : pause();
+              playToggle(paused);
+              if (paused) {
+                resume();
+                void scheduleFocusTimerEnd(secs);
+                if (bgmTrack !== 'off') void bgmService.resume();
+              } else {
+                pause();
+                void cancelFocusTimerEnd();
+                void bgmService.pause();
+              }
             }}
             disabled={submitting}
             activeOpacity={0.85}
@@ -323,6 +396,14 @@ export default function FocusScreen() {
           </View>
         </View>
       </Modal>
+
+      <FocusBgmSheet
+        visible={showBgmSheet}
+        onClose={() => {
+          setShowBgmSheet(false);
+          setBgmActive(usePreferencesStore.getState().bgmTrack !== 'off');
+        }}
+      />
     </View>
   );
 }
@@ -338,6 +419,23 @@ const styles = StyleSheet.create({
     paddingBottom: 10,
     gap: 6,
   },
+  headerTopRow: {
+    width: '100%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    minHeight: 36,
+  },
+  headerSpacer: { flex: 1 },
+  bgmBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  bgmBtnIcon: { fontSize: 18, fontWeight: '600', marginTop: -1 },
   headerTitle: { fontSize: 15, fontWeight: '600' },
   taskName: {
     fontFamily: 'Fraunces_500Medium',

@@ -218,11 +218,9 @@ export async function createTask(
     title,
     duration_min: durationMin,
     category,
+    icon_type: options?.icon_type ?? 'svg',
+    icon_value: options?.icon_value ?? 'target',
   };
-  if (options?.icon_type && options?.icon_value) {
-    row.icon_type = options.icon_type;
-    row.icon_value = options.icon_value;
-  }
   if (options?.memo) {
     row.memo = options.memo;
   }

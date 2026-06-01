@@ -1,6 +1,6 @@
 /**
  * FocusSetupSheet — full-screen 3-step flow for starting a focus session.
- *   Step 0: Task name + emoji + optional memo (or "No task")
+ *   Step 0: Task name + icon + optional memo (or "No task")
  *   Step 1: Companion pet selection
  *   Step 2: Circular duration picker → START FOCUS
  */
@@ -22,8 +22,11 @@ import {
 import { useRouter } from 'expo-router';
 import { CircularDurationPicker } from '@/components/ui/CircularDurationPicker';
 import { PetRenderer } from '@/components/pets/PetRenderer';
+import { TaskIcon } from '@/components/tasks/TaskIcon';
 import { AppBackground } from '@/components/ui/AppBackground';
 import { Colors } from '@/constants/theme';
+import { DEFAULT_TASK_ICON_ID, TASK_SVG_ICONS } from '@/constants/taskIcons';
+import { resolveTaskIcon } from '@/lib/taskIcon';
 import { PETS } from '@/constants/pets';
 import { usePetStore } from '@/stores/petStore';
 import { useAuthStore } from '@/stores/authStore';
@@ -32,13 +35,6 @@ import { createTask } from '@/services/focoService';
 import type { FocoPet, Task } from '@/types';
 
 const { width: SCREEN_W } = Dimensions.get('window');
-
-const EMOJI_OPTIONS = [
-  '📚', '✏️', '💻', '🎯',
-  '💼', '🎨', '🎵', '🏃',
-  '🔬', '🌱', '☕', '💡',
-  '📝', '🎤', '🏋️', '⭐',
-];
 
 const PINK      = '#F2CEDC';
 const PINK_TEXT = '#b5607a';
@@ -75,7 +71,7 @@ export function FocusSetupSheet({
   // Step 0 — task
   const [taskMode, setTaskMode] = useState<'none' | 'existing' | 'new'>('none');
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
-  const [newEmoji,  setNewEmoji]  = useState('📚');
+  const [newIconId, setNewIconId] = useState(DEFAULT_TASK_ICON_ID);
   const [newTitle,  setNewTitle]  = useState('');
   const [newMemo,   setNewMemo]   = useState('');
   const [creating,  setCreating]  = useState(false);
@@ -93,7 +89,7 @@ export function FocusSetupSheet({
     setTaskMode(hasInitialTask ? 'existing' : 'none');
     setSelectedTaskId(initialTaskId ?? null);
     setNewTitle(initialTaskTitle ?? '');
-    setNewEmoji('📚');
+    setNewIconId(DEFAULT_TASK_ICON_ID);
     setNewMemo('');
     setCreating(false);
     setSelectedPetId(initialPetId ?? activePet?.id ?? pets[0]?.id ?? null);
@@ -135,9 +131,12 @@ export function FocusSetupSheet({
     if (taskMode === 'new' && newTitle.trim()) {
       try {
         setCreating(true);
-        const created = await createTask(userId ?? '', newTitle.trim(), duration);
-        taskId    = created.id;
-        taskTitle = `${newEmoji} ${newTitle.trim()}`;
+        const created = await createTask(userId ?? '', newTitle.trim(), duration, {
+          icon_type: 'svg',
+          icon_value: newIconId,
+        });
+        taskId = created.id;
+        taskTitle = newTitle.trim();
       } catch {
         Alert.alert('建立失敗', '請稍後再試');
         setCreating(false);
@@ -147,7 +146,7 @@ export function FocusSetupSheet({
       }
     } else if (taskMode === 'existing') {
       const t = tasks.find((x) => x.id === taskId);
-      if (t) taskTitle = `${t.emoji ? t.emoji + ' ' : ''}${t.title}`;
+      if (t) taskTitle = t.title;
       else if (initialTaskTitle) taskTitle = initialTaskTitle;
     }
 
@@ -240,7 +239,9 @@ export function FocusSetupSheet({
                       onPress={() => { play('tap'); setTaskMode('existing'); setSelectedTaskId(t.id); }}
                       activeOpacity={0.75}
                     >
-                      <Text style={styles.optionEmoji}>{t.emoji ?? '📌'}</Text>
+                      <View style={styles.optionIconWrap}>
+                        <TaskIcon icon={resolveTaskIcon(t)} size={18} />
+                      </View>
                       <Text style={[styles.optionLabel, active && styles.optionLabelActive]} numberOfLines={1}>
                         {t.title}
                       </Text>
@@ -267,20 +268,19 @@ export function FocusSetupSheet({
                       </TouchableOpacity>
                     </View>
 
-                    {/* Emoji */}
                     <ScrollView
                       horizontal
                       showsHorizontalScrollIndicator={false}
-                      contentContainerStyle={styles.emojiRow}
+                      contentContainerStyle={styles.iconRow}
                     >
-                      {EMOJI_OPTIONS.map((em) => (
+                      {TASK_SVG_ICONS.map(({ id }) => (
                         <TouchableOpacity
-                          key={em}
-                          style={[styles.emojiCell, newEmoji === em && styles.emojiActive]}
-                          onPress={() => { play('tap'); setNewEmoji(em); }}
+                          key={id}
+                          style={[styles.iconCell, newIconId === id && styles.iconCellActive]}
+                          onPress={() => { play('tap'); setNewIconId(id); }}
                           activeOpacity={0.75}
                         >
-                          <Text style={styles.emojiText}>{em}</Text>
+                          <TaskIcon icon={{ type: 'svg', value: id }} size={20} />
                         </TouchableOpacity>
                       ))}
                     </ScrollView>
@@ -483,6 +483,7 @@ const styles = StyleSheet.create({
     borderColor: PINK_TEXT,
   },
   optionEmoji: { fontSize: 20, width: 28, textAlign: 'center' },
+  optionIconWrap: { width: 28, alignItems: 'center', justifyContent: 'center' },
   optionLabel: { flex: 1, fontSize: 15, fontWeight: '500', color: Colors.inkSoft },
   optionLabelActive: { color: PINK_TEXT, fontWeight: '600' },
   checkDot: {
@@ -515,13 +516,13 @@ const styles = StyleSheet.create({
   cancelSmall: { fontSize: 13, color: Colors.inkSoft },
 
   emojiRow: { flexDirection: 'row', gap: 8, paddingBottom: 14 },
-  emojiCell: {
+  iconRow: { flexDirection: 'row', gap: 8, paddingBottom: 14 },
+  iconCell: {
     width: 44, height: 44, borderRadius: 12,
     alignItems: 'center', justifyContent: 'center',
     backgroundColor: 'rgba(20,16,28,0.05)',
   },
-  emojiActive: { backgroundColor: PINK },
-  emojiText: { fontSize: 22 },
+  iconCellActive: { backgroundColor: PINK },
 
   input: { fontSize: 16, color: Colors.ink, paddingVertical: 6 },
   underline: { height: 1, backgroundColor: 'rgba(20,16,28,0.15)' },

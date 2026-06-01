@@ -365,7 +365,7 @@ function resolveSessionTaskLabel(
 ): string {
   if (s.task_id) {
     const t = taskMap.get(s.task_id);
-    if (t) return t.emoji ? `${t.emoji} ${t.title}` : t.title;
+    if (t) return t.title;
   }
   const tasksData = s.tasks;
   if (Array.isArray(tasksData) && tasksData[0]?.title)

@@ -73,6 +73,7 @@ export const usePetStore = create<PetStore>((set, get) => ({
   },
 
   setActivePet: async (petId) => {
+    if (get().activePetId === petId) return;
     set((state) => ({
       activePetId: petId,
       activePet: deriveActivePet(state.pets, petId),

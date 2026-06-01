@@ -359,6 +359,7 @@ export default function HomeScreen() {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const carouselRef = useRef<any>(null);
   const pendingCarouselSettleRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const carouselFromStoreSyncRef = useRef(false);
 
   // Pet chat state
   const [chat, setChat] = useState<{ visible: boolean; msg: string; text: string; loading: boolean; err: string }>({
@@ -460,6 +461,7 @@ export default function HomeScreen() {
 
   // Sync carousel to stored active pet when selection is restored externally.
   useEffect(() => {
+    if (carouselFromStoreSyncRef.current) return;
     if (!activePet?.name) return;
     const idx = UNLOCKED_DEFS.findIndex(
       (p) =>
@@ -537,7 +539,10 @@ export default function HomeScreen() {
     if (record?.id && !isMockPetId(record.id)) {
       const currentActivePetId = usePetStore.getState().activePetId;
       if (record.id !== currentActivePetId) {
-        usePetStore.getState().setActivePet(record.id);
+        carouselFromStoreSyncRef.current = true;
+        void usePetStore.getState().setActivePet(record.id).finally(() => {
+          carouselFromStoreSyncRef.current = false;
+        });
       }
     }
 

@@ -503,7 +503,7 @@ export function AddTaskModal({
               </View>
               <View style={styles.iconCopy}>
                 <Text style={styles.iconLabel}>Task icon</Text>
-                <Text style={styles.iconHint}>Tap to choose an emoji or icon</Text>
+                <Text style={styles.iconHint}>Tap to choose an icon</Text>
               </View>
             </TouchableOpacity>
 
