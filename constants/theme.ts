@@ -56,7 +56,10 @@ export const Colors = {
   "flowchartAlert": "#FFFFCC",
   "flowchartStroke": "#FF8000",
   "flowchartTextRed": "#FF1E00",
-  "flowchartTextOrange": "#FF3401"
+  "flowchartTextOrange": "#FF3401",
+  "taskCardPurple": "#ECC5FE",
+  "taskCardBlue": "#B5E0FF",
+  "taskCardLime": "#E6FF97"
 } as const;
 
 export const Spacing = {

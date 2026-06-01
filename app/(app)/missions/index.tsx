@@ -7,7 +7,7 @@ import {
   View,
 } from 'react-native';
 import { Trash2 } from 'lucide-react-native';
-import { AppBackground } from '@/components/ui/AppBackground';
+import { DotBackground } from '@/components/ui/DotBackground';
 import { FocoBar } from '@/components/layout/FocoBar';
 import { useAuthStore } from '@/stores/authStore';
 import { usePetStore } from '@/stores/petStore';
@@ -44,24 +44,28 @@ function formatDeadline(deadlineAt: string | null | undefined): { label: string;
 function MissionTaskCard({
   task,
   styles: s,
+  bgColor,
   onOpen,
   onStart,
   onDelete,
 }: {
   task: Task;
   styles: MissionGridStyles;
+  bgColor: string;
   onOpen: () => void;
   onStart: () => void;
   onDelete: () => void;
 }) {
-  const { colors } = useAppTheme();
   const deadline = formatDeadline(task.deadline_at);
 
   return (
-    <View style={s.taskCard}>
+    <View style={[s.taskCard, { backgroundColor: bgColor }]}>
       <TouchableOpacity style={s.taskOpenArea} onPress={onOpen} activeOpacity={0.78}>
         <View style={s.taskTextBlock}>
           <Text style={s.taskTitle} numberOfLines={2}>{task.title}</Text>
+          <Text style={{ fontSize: 13, color: 'rgba(26,22,34,0.38)', marginTop: 2 }}>
+            {task.duration_min}m
+          </Text>
           {deadline ? (
             <Text style={[s.deadlineBadge, deadline.overdue && s.deadlineOverdue]} numberOfLines={1}>
               {deadline.label}
@@ -97,6 +101,7 @@ function MissionTaskCard({
 
 export default function MissionsScreen() {
   const s = useThemedStyles(createMissionGridStyles);
+  const { surfaces } = useAppTheme();
   const [tab, setTab]                 = useState<TabType>('task');
   const [addTaskOpen, setAddTaskOpen] = useState(false);
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
@@ -156,7 +161,7 @@ export default function MissionsScreen() {
 
   return (
     <View style={s.root}>
-      <AppBackground />
+      <DotBackground />
       <FocoBar avatar={settingsAvatar} avatarUri={avatarUri} />
 
       <ScrollView
@@ -211,6 +216,7 @@ export default function MissionsScreen() {
                 key={task.id}
                 styles={s}
                 task={task}
+                bgColor={surfaces.panelBg}
                 onOpen={() => { play('tap'); setSelectedTaskId(task.id); }}
                 onStart={() => startFocus({ taskMode: 'existing', selectedTaskId: task.id })}
                 onDelete={() => { play('tap'); handleDeleteTask(task.id, task.title); }}

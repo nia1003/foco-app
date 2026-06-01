@@ -31,6 +31,7 @@ import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useSound } from '@/components/SoundProvider';
 import { AppBackground } from '@/components/ui/AppBackground';
+import { DotBackground } from '@/components/ui/DotBackground';
 import { useAppTheme } from '@/hooks/useAppTheme';
 import { FocoBar } from '@/components/layout/FocoBar';
 import { PetRenderer } from '@/components/pets/PetRenderer';
@@ -49,6 +50,7 @@ import { mockPets } from '@/data/mockData';
 import { isMockPetId, resolveLaunchPetId } from '@/lib/focusSession';
 import { resolveTaskIcon } from '@/lib/taskIcon';
 import type { Task } from '@/types';
+
 
 const { width: SCREEN_W, height: SCREEN_H } = Dimensions.get('window');
 const PET_CARD_W    = Math.round(SCREEN_W * 0.72);
@@ -91,6 +93,7 @@ function TaskCard({
   onDelete: () => void;
 }) {
   const { colors, surfaces } = useAppTheme();
+  const cardBg = surfaces.panelBg;
   const deadline = formatDeadline(task.deadline_at);
   const taskStyles = useMemo(
     () =>
@@ -99,9 +102,9 @@ function TaskCard({
           width: 137,
           height: 135,
           borderRadius: 16,
-          backgroundColor: surfaces.panelBg,
-          borderWidth: StyleSheet.hairlineWidth,
-          borderColor: surfaces.panelBorder,
+          backgroundColor: cardBg,
+          borderWidth: 1,
+          borderColor: 'rgba(26,22,34,0.10)',
           paddingHorizontal: 18,
           paddingVertical: 16,
           position: 'relative',
@@ -152,7 +155,7 @@ function TaskCard({
         },
         deadlineOverdue: { color: colors.error },
       }),
-    [colors, surfaces],
+    [colors, surfaces, cardBg],
   );
 
   const handleMenu = () => {
@@ -759,18 +762,19 @@ export default function HomeScreen() {
 
           {/* ═══════════════ PAGE 2: light dashboard ═══════════════ */}
           <View style={[styles.page2, { backgroundColor: page2Bg }]}>
+            <DotBackground />
 
             {/* Page 2 top bar — reuse FocoBar so safe-area + style match Tasks/Stats */}
             <FocoBar
               back
-              backUp
+              backDown
               onBack={goToPage1}
               avatar={displayName[0]?.toUpperCase() ?? '?'}
               avatarUri={avatarUri}
             />
 
             <Reanimated.ScrollView
-              style={[styles.page2Scroll, { backgroundColor: page2Bg }]}
+              style={[styles.page2Scroll, { backgroundColor: 'transparent' }]}
               contentContainerStyle={styles.page2Content}
               showsVerticalScrollIndicator={false}
               keyboardShouldPersistTaps="handled"
@@ -781,7 +785,7 @@ export default function HomeScreen() {
                 <>
                   <Text style={[styles.greetName, { color: colors.ink }]}>Hi {displayName},</Text>
                   <Text style={[styles.greetSub, { color: colors.inkSoft }]}>
-                    welcome to the headspace.
+                    welcome to FOCO.
                   </Text>
 
                   {/* Stats preview row */}
@@ -790,6 +794,7 @@ export default function HomeScreen() {
                       {
                         val: homeStats != null ? String(homeStats.sessionsThisWeek) : '—',
                         lbl: 'sessions\nthis week',
+                        bg: 'rgba(236,197,254,0.40)',
                       },
                       {
                         val: homeStats != null
@@ -798,13 +803,15 @@ export default function HomeScreen() {
                             : `${homeStats.focusTimeToday}m`
                           : '—',
                         lbl: 'focus time\ntoday',
+                        bg: 'rgba(181,224,255,0.40)',
                       },
                       {
                         val: homeStats != null ? String(homeStats.streakDays) : '—',
                         lbl: 'streak\ndays',
+                        bg: 'rgba(230,255,151,0.40)',
                       },
-                    ] as { val: string; lbl: string }[]).map((item) => (
-                      <View key={item.lbl} style={[styles.statsTile, { backgroundColor: surfaces.panelBg }]}>
+                    ] as { val: string; lbl: string; bg: string }[]).map((item) => (
+                      <View key={item.lbl} style={[styles.statsTile, { backgroundColor: isDark ? surfaces.panelBg : item.bg }]}>
                         <Text style={[styles.statsTileVal, { color: colors.ink }]}>{item.val}</Text>
                         <Text style={[styles.statsTileLbl, { color: colors.inkSoft }]}>{item.lbl}</Text>
                       </View>

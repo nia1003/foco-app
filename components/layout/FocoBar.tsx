@@ -6,6 +6,7 @@ import React from 'react';
 import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ChevronDown } from 'lucide-react-native';
 import { useSound } from '@/components/SoundProvider';
 import { useAppTheme } from '@/hooks/useAppTheme';
 
@@ -13,6 +14,8 @@ interface FocoBarProps {
   back?: boolean;
   /** When true, back button shows ↑ (up chevron) instead of ← */
   backUp?: boolean;
+  /** When true, back button shows ↓ (down chevron) instead of ← */
+  backDown?: boolean;
   /** Override the back action (default: router.back()) */
   onBack?: () => void;
   /** Initial letter — opens Settings (same as Home) */
@@ -23,6 +26,7 @@ interface FocoBarProps {
 export function FocoBar({
   back = false,
   backUp = false,
+  backDown = false,
   onBack,
   avatar = null,
   avatarUri = null,
@@ -54,13 +58,16 @@ export function FocoBar({
           activeOpacity={0.7}
         >
           {backUp ? (
-            /* Chevron up */
+            /* Chevron up ∧ */
             <View style={styles.chevronLeft}>
               <View style={[styles.chevronArm, { borderColor: mutedColor, transform: [{ rotate: '-45deg' }, { translateX: 3 }] }]} />
               <View style={[styles.chevronArm, { borderColor: mutedColor, transform: [{ rotate: '45deg' }, { translateX: -3 }] }]} />
             </View>
+          ) : backDown ? (
+            /* Chevron down — lucide icon */
+            <ChevronDown size={20} color={mutedColor} strokeWidth={2} />
           ) : (
-            /* Chevron left */
+            /* Chevron left ‹ */
             <View style={styles.chevronLeft}>
               <View style={[styles.chevronArm, { borderColor: mutedColor, transform: [{ rotate: '45deg' }, { translateY: 3 }] }]} />
               <View style={[styles.chevronArm, { borderColor: mutedColor, transform: [{ rotate: '-45deg' }, { translateY: -3 }] }]} />
