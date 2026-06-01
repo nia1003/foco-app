@@ -17,6 +17,8 @@ import { useRouter } from 'expo-router';
 import { FrostCard } from '@/components/ui/FrostCard';
 import { DurationSlider } from '@/components/ui/DurationSlider';
 import { PetRenderer } from '@/components/pets/PetRenderer';
+import { TaskIcon } from '@/components/tasks/TaskIcon';
+import { resolveTaskIcon } from '@/lib/taskIcon';
 import { Colors } from '@/constants/theme';
 import { PETS } from '@/constants/pets';
 import { usePetStore } from '@/stores/petStore';
@@ -172,12 +174,15 @@ export function FocusSetupModal({
                     onPress={() => { play('tap'); setSelectedTaskId(t.id); }}
                     activeOpacity={0.75}
                   >
-                    <Text
-                      style={[styles.taskChipText, active && styles.taskChipTextActive]}
-                      numberOfLines={1}
-                    >
-                      {t.emoji ? `${t.emoji} ` : ''}{t.title}
-                    </Text>
+                    <View style={styles.taskChipInner}>
+                      <TaskIcon icon={resolveTaskIcon(t)} size={16} />
+                      <Text
+                        style={[styles.taskChipText, active && styles.taskChipTextActive]}
+                        numberOfLines={1}
+                      >
+                        {t.title}
+                      </Text>
+                    </View>
                     {hasProgress && (
                       <Text style={[styles.taskChipProgress, active && { color: PINK_TEXT }]}>
                         繼續 {pct}%
@@ -233,6 +238,7 @@ const styles = StyleSheet.create({
 
   // Task chips
   taskChipRow: { flexDirection: 'row', gap: 8, paddingBottom: 4 },
+  taskChipInner: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   taskChip: {
     paddingHorizontal: 14, paddingVertical: 9,
     borderRadius: 9999,

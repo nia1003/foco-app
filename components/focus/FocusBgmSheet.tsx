@@ -57,9 +57,6 @@ export function FocusBgmSheet({ visible, onClose }: Props) {
     setVolume(next);
     await setBgmVolume(next);
     await bgmService.setVolume(next);
-    if (selected !== 'off') {
-      await bgmService.play(selected);
-    }
   };
 
   const nearestVolumeIndex = VOLUME_STEPS.findIndex((v) => Math.abs(v - volume) < 0.08);

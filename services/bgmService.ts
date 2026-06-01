@@ -19,6 +19,7 @@ let currentSound: Audio.Sound | null = null;
 let currentTrack: BgmTrackId | null = null;
 let volume = 0.55;
 let pausedByApp = false;
+let playGeneration = 0;
 
 async function ensureAudioMode() {
   if (configured) return;
@@ -28,6 +29,20 @@ async function ensureAudioMode() {
     shouldDuckAndroid: true,
   });
   configured = true;
+}
+
+async function unloadSound(sound: Audio.Sound | null) {
+  if (!sound) return;
+  try {
+    await sound.stopAsync();
+  } catch {
+    // ignore
+  }
+  try {
+    await sound.unloadAsync();
+  } catch {
+    // ignore
+  }
 }
 
 export const bgmService = {
@@ -54,24 +69,43 @@ export const bgmService = {
     }
   },
 
+  /** Only one BGM instance at a time — serializes rapid track switches. */
   async play(track: BgmTrackId) {
-    if (currentTrack === track && currentSound && !pausedByApp) return;
-    await bgmService.stop();
+    if (currentTrack === track && currentSound && !pausedByApp) {
+      return;
+    }
+
+    const generation = ++playGeneration;
+    const previous = currentSound;
+    currentSound = null;
+    currentTrack = null;
+    pausedByApp = false;
+    await unloadSound(previous);
+
+    if (generation !== playGeneration) return;
+
     await ensureAudioMode();
     try {
       const { sound } = await Audio.Sound.createAsync(BGM_ASSETS[track], {
         isLooping: true,
         volume,
-        shouldPlay: true,
+        shouldPlay: false,
       });
+
+      if (generation !== playGeneration) {
+        await unloadSound(sound);
+        return;
+      }
+
       currentSound = sound;
       currentTrack = track;
-      pausedByApp = false;
       await sound.playAsync();
     } catch (e) {
       console.warn('[bgmService] play failed:', e);
-      currentSound = null;
-      currentTrack = null;
+      if (generation === playGeneration) {
+        currentSound = null;
+        currentTrack = null;
+      }
     }
   },
 
@@ -96,16 +130,11 @@ export const bgmService = {
   },
 
   async stop() {
+    playGeneration += 1;
     const sound = currentSound;
     currentSound = null;
     currentTrack = null;
     pausedByApp = false;
-    if (!sound) return;
-    try {
-      await sound.stopAsync();
-      await sound.unloadAsync();
-    } catch {
-      // ignore
-    }
+    await unloadSound(sound);
   },
 };

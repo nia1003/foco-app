@@ -22,6 +22,7 @@ import { usePreferencesStore } from '@/stores/preferencesStore';
 import { useTaskStore } from '@/stores/taskStore';
 import { mockPets } from '@/data/mockData';
 import { useFocusLaunch } from '@/hooks/useFocusLaunch';
+import { DEFAULT_TASK_ICON_ID } from '@/constants/taskIcons';
 import type { FocusQuickSetupValue } from '@/components/home/FocusQuickSetup';
 import { updateTask as updateTaskApi } from '@/services/focoService';
 import type { Task } from '@/types';
@@ -351,8 +352,8 @@ export function TaskDetailModal({ visible, taskId, onClose }: Props) {
   ): FocusQuickSetupValue => ({
     taskMode: 'none',
     selectedTaskId: null,
-    newIconType: 'emoji',
-    newIcon: '??',
+    newIconType: 'svg',
+    newIcon: DEFAULT_TASK_ICON_ID,
     newTitle: '',
     newMemo: '',
     selectedPetId: activePet?.id ?? modalPets[0]?.id ?? null,
@@ -532,7 +533,7 @@ export function TaskDetailModal({ visible, taskId, onClose }: Props) {
                   </View>
                   <View style={styles.iconCopy}>
                     <Text style={styles.iconLabel}>Task icon</Text>
-                    <Text style={styles.iconHint}>Tap to choose an emoji or icon</Text>
+                    <Text style={styles.iconHint}>Tap to choose an icon</Text>
                   </View>
                 </TouchableOpacity>
 
