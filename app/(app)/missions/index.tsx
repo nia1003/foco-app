@@ -24,9 +24,6 @@ import { AddTaskModal } from '@/components/tasks/AddTaskModal';
 import { TaskIcon } from '@/components/tasks/TaskIcon';
 import { TaskDetailModal } from '../../../components/tasks/TaskDetailModal';
 import { resolveTaskIcon } from '@/lib/taskIcon';
-import { Colors } from '@/constants/theme';
-
-const TASK_CARD_COLORS = [Colors.taskCardPurple, Colors.taskCardBlue, Colors.taskCardLime];
 import {
   createMissionGridStyles,
   type MissionGridStyles,
@@ -214,12 +211,12 @@ export default function MissionsScreen() {
 
         {tabTasks.length > 0 && (
           <View style={s.taskGrid}>
-            {tabTasks.map((task: Task, i: number) => (
+            {tabTasks.map((task: Task) => (
               <MissionTaskCard
                 key={task.id}
                 styles={s}
                 task={task}
-                bgColor={isDark ? surfaces.panelBg : TASK_CARD_COLORS[i % 3]}
+                bgColor={surfaces.panelBg}
                 onOpen={() => { play('tap'); setSelectedTaskId(task.id); }}
                 onStart={() => startFocus({ taskMode: 'existing', selectedTaskId: task.id })}
                 onDelete={() => { play('tap'); handleDeleteTask(task.id, task.title); }}

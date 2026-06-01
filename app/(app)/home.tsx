@@ -48,10 +48,8 @@ import type { HomeStats } from '@/services/focoService';
 import { mockPets } from '@/data/mockData';
 import { isMockPetId, resolveLaunchPetId } from '@/lib/focusSession';
 import { resolveTaskIcon } from '@/lib/taskIcon';
-import { Colors } from '@/constants/theme';
 import type { Task } from '@/types';
 
-const TASK_CARD_COLORS = [Colors.taskCardPurple, Colors.taskCardBlue, Colors.taskCardLime];
 
 const { width: SCREEN_W, height: SCREEN_H } = Dimensions.get('window');
 const PET_CARD_W    = Math.round(SCREEN_W * 0.72);
@@ -84,19 +82,17 @@ function formatDeadline(deadlineAt: string | null | undefined): { label: string;
 // ── TaskCard ──────────────────────────────────────────────────────────────────
 function TaskCard({
   task,
-  colorIndex,
   onPress,
   onEdit,
   onDelete,
 }: {
   task: Task;
-  colorIndex: number;
   onPress: () => void;
   onEdit: () => void;
   onDelete: () => void;
 }) {
-  const { colors, surfaces, isDark } = useAppTheme();
-  const cardBg = isDark ? surfaces.panelBg : TASK_CARD_COLORS[colorIndex % 3];
+  const { colors, surfaces } = useAppTheme();
+  const cardBg = surfaces.panelBg;
   const deadline = formatDeadline(task.deadline_at);
   const taskStyles = useMemo(
     () =>
@@ -765,6 +761,7 @@ export default function HomeScreen() {
 
           {/* ═══════════════ PAGE 2: light dashboard ═══════════════ */}
           <View style={[styles.page2, { backgroundColor: page2Bg }]}>
+            <AppBackground />
 
             {/* Page 2 top bar — reuse FocoBar so safe-area + style match Tasks/Stats */}
             <FocoBar
@@ -776,7 +773,7 @@ export default function HomeScreen() {
             />
 
             <Reanimated.ScrollView
-              style={[styles.page2Scroll, { backgroundColor: page2Bg }]}
+              style={[styles.page2Scroll, { backgroundColor: 'transparent' }]}
               contentContainerStyle={styles.page2Content}
               showsVerticalScrollIndicator={false}
               keyboardShouldPersistTaps="handled"
@@ -796,6 +793,7 @@ export default function HomeScreen() {
                       {
                         val: homeStats != null ? String(homeStats.sessionsThisWeek) : '—',
                         lbl: 'sessions\nthis week',
+                        bg: 'rgba(236,197,254,0.40)',
                       },
                       {
                         val: homeStats != null
@@ -804,13 +802,15 @@ export default function HomeScreen() {
                             : `${homeStats.focusTimeToday}m`
                           : '—',
                         lbl: 'focus time\ntoday',
+                        bg: 'rgba(181,224,255,0.40)',
                       },
                       {
                         val: homeStats != null ? String(homeStats.streakDays) : '—',
                         lbl: 'streak\ndays',
+                        bg: 'rgba(230,255,151,0.40)',
                       },
-                    ] as { val: string; lbl: string }[]).map((item) => (
-                      <View key={item.lbl} style={[styles.statsTile, { backgroundColor: isDark ? surfaces.panelBg : '#E6E6E6' }]}>
+                    ] as { val: string; lbl: string; bg: string }[]).map((item) => (
+                      <View key={item.lbl} style={[styles.statsTile, { backgroundColor: isDark ? surfaces.panelBg : item.bg }]}>
                         <Text style={[styles.statsTileVal, { color: colors.ink }]}>{item.val}</Text>
                         <Text style={[styles.statsTileLbl, { color: colors.inkSoft }]}>{item.lbl}</Text>
                       </View>
@@ -829,11 +829,10 @@ export default function HomeScreen() {
                       nestedScrollEnabled
                       keyboardShouldPersistTaps="handled"
                     >
-                      {dailyTasks.map((task, i) => (
+                      {dailyTasks.map((task) => (
                         <TaskCard
                           key={task.id}
                           task={task}
-                          colorIndex={i}
                           onPress={() => goFocus(task)}
                           onEdit={() => setEditTaskId(task.id)}
                           onDelete={() => confirmDeleteTask(task)}
@@ -854,11 +853,10 @@ export default function HomeScreen() {
                       nestedScrollEnabled
                       keyboardShouldPersistTaps="handled"
                     >
-                      {deadlineTasks.map((task, i) => (
+                      {deadlineTasks.map((task) => (
                         <TaskCard
                           key={task.id}
                           task={task}
-                          colorIndex={i}
                           onPress={() => goFocus(task)}
                           onEdit={() => setEditTaskId(task.id)}
                           onDelete={() => confirmDeleteTask(task)}
