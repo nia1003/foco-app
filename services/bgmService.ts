@@ -69,9 +69,14 @@ export const bgmService = {
     }
   },
 
-  /** Only one BGM instance at a time — serializes rapid track switches. */
-  async play(track: BgmTrackId) {
-    if (currentTrack === track && currentSound && !pausedByApp) {
+  /** Only one BGM instance at a time. Set restart to begin track from start. */
+  async play(track: BgmTrackId, options?: { restart?: boolean }) {
+    if (
+      !options?.restart &&
+      currentTrack === track &&
+      currentSound &&
+      !pausedByApp
+    ) {
       return;
     }
 
