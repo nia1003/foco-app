@@ -20,6 +20,10 @@ import { useAuthStore } from '@/stores/authStore';
 import { usePetStore } from '@/stores/petStore';
 import { useSound } from '@/components/SoundProvider';
 import { resolveLaunchPetId } from '@/lib/focusSession';
+import {
+  cancelFocusTimerEnd,
+  scheduleFocusTimerEnd,
+} from '@/lib/notifications';
 import type { SessionPayload } from '@/types';
 
 export default function FocusScreen() {
@@ -67,6 +71,7 @@ export default function FocusScreen() {
   const {
     phase,
     paused,
+    secs,
     mm,
     ss,
     progress,
@@ -88,7 +93,9 @@ export default function FocusScreen() {
     useCallback(() => {
       setTaskId(resolvedTaskId);
       start();
+      void scheduleFocusTimerEnd(durationSeconds);
       return () => {
+        void cancelFocusTimerEnd();
         reset();
       };
     }, [durationSeconds, resolvedTaskId]),
@@ -138,6 +145,7 @@ export default function FocusScreen() {
     if (submittingRef.current) return;
     submittingRef.current = true;
     setSubmitting(true);
+    void cancelFocusTimerEnd();
 
     const snap = getSnapshot();
     const now = Date.now();
@@ -252,8 +260,14 @@ export default function FocusScreen() {
               submitting && { opacity: 0.65 },
             ]}
             onPress={() => {
-              playToggle(paused); // paused→resume: toggle_on; running→pause: toggle_off
-              paused ? resume() : pause();
+              playToggle(paused);
+              if (paused) {
+                resume();
+                void scheduleFocusTimerEnd(secs);
+              } else {
+                pause();
+                void cancelFocusTimerEnd();
+              }
             }}
             disabled={submitting}
             activeOpacity={0.85}

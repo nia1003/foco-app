@@ -5,7 +5,7 @@ export interface TaskIconValue {
   value: string;
 }
 
-export const DEFAULT_TASK_ICON: TaskIconValue = { type: 'emoji', value: '📌' };
+export const DEFAULT_TASK_ICON: TaskIconValue = { type: 'svg', value: 'target' };
 
 export function resolveTaskIcon(
   task: Pick<Task, 'icon_type' | 'icon_value' | 'emoji'>,

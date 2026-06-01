@@ -1,13 +1,18 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { audioService } from '@/services/audioService';
+import type { BgmTrackId } from '@/services/bgmService';
 
 const KEYS = {
   sound: '@foco/soundEnabled',
   dark: '@foco/darkMode',
   duration: '@foco/focusDurationMin',
   avatarUri: '@foco/avatarUri',
+  bgmTrack: '@foco/bgmTrack',
+  bgmVolume: '@foco/bgmVolume',
 } as const;
+
+export type BgmTrackPreference = 'off' | 'rain' | 'sunny' | 'fireplace';
 
 interface PreferencesState {
   hydrated: boolean;
