@@ -73,6 +73,8 @@ export function createSettingsStyles({ colors, surfaces }: AppTheme) {
     },
     saveBtnDisabled: { opacity: 0.5 },
     saveBtnText: { fontSize: 12, fontWeight: '700', color: surfaces.ctaText },
+    saveBtnInCard: { margin: 18, marginTop: 12 },
+    leaderboardIntro: { paddingHorizontal: 18, paddingTop: 14, paddingBottom: 4 },
     profileEmail: { fontSize: 12, color: colors.inkSoft, marginTop: 10 },
     divider: {
       height: StyleSheet.hairlineWidth,

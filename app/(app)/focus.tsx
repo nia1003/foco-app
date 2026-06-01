@@ -26,7 +26,7 @@ import {
   scheduleFocusTimerEnd,
 } from '@/lib/notifications';
 import { bgmService } from '@/services/bgmService';
-import { usePreferencesStore } from '@/stores/preferencesStore';
+import { usePreferencesStore, type BgmTrackPreference } from '@/stores/preferencesStore';
 import type { SessionPayload } from '@/types';
 
 export default function FocusScreen() {
@@ -62,13 +62,20 @@ export default function FocusScreen() {
 
   const { play, playToggle } = useSound();
   const { screenBg, colors, surfaces } = useAppTheme();
-  const bgmTrack = usePreferencesStore((s) => s.bgmTrack);
-  const bgmVolume = usePreferencesStore((s) => s.bgmVolume);
+  const bgmTrackPref = usePreferencesStore((s) => s.bgmTrack);
+  const bgmVolumePref = usePreferencesStore((s) => s.bgmVolume);
   const prefsHydrated = usePreferencesStore((s) => s.hydrated);
+  const setBgmTrackPref = usePreferencesStore((s) => s.setBgmTrack);
+  const setBgmVolumePref = usePreferencesStore((s) => s.setBgmVolume);
+
   const [showQuitModal, setShowQuitModal] = React.useState(false);
   const [showBgmSheet, setShowBgmSheet] = React.useState(false);
   const [submitting, setSubmitting] = React.useState(false);
   const [bgmActive, setBgmActive] = React.useState(false);
+  /** BGM for this focus visit only — changing it must not reset the timer. */
+  const [sessionBgmTrack, setSessionBgmTrack] = React.useState<BgmTrackPreference | null>(null);
+  const [sessionBgmVolume, setSessionBgmVolume] = React.useState<number | null>(null);
+  const sessionBgmReady = sessionBgmTrack !== null && sessionBgmVolume !== null;
 
   // Use a ref so handleEnd always reads the latest value and stale closures can't freeze the screen
   const submittingRef = useRef(false);
@@ -95,32 +102,81 @@ export default function FocusScreen() {
     onComplete: () => handleEnd(false),
   });
 
+  const pausedRef = useRef(paused);
+  pausedRef.current = paused;
+
   const elapsedProgress = 1 - progress;
 
+  // Timer + session lifecycle only (never depend on BGM prefs).
   useFocusEffect(
     useCallback(() => {
       setTaskId(resolvedTaskId);
       start();
       void scheduleFocusTimerEnd(durationSeconds);
 
-      let cancelled = false;
-      (async () => {
-        if (!prefsHydrated) return;
-        if (bgmTrack === 'off') return;
-        await bgmService.setVolume(bgmVolume);
-        await bgmService.play(bgmTrack);
-        if (!cancelled) setBgmActive(true);
-      })();
+      const prefs = usePreferencesStore.getState();
+      if (prefs.hydrated) {
+        setSessionBgmTrack(prefs.bgmTrack);
+        setSessionBgmVolume(prefs.bgmVolume);
+      }
 
       return () => {
-        cancelled = true;
         void cancelFocusTimerEnd();
         void bgmService.stop();
         setBgmActive(false);
+        setSessionBgmTrack(null);
+        setSessionBgmVolume(null);
         reset();
       };
-    }, [durationSeconds, resolvedTaskId, prefsHydrated, bgmTrack, bgmVolume]),
+    }, [durationSeconds, resolvedTaskId]),
   );
+
+  // Hydrate session BGM if prefs load after mount (does not restart timer).
+  useEffect(() => {
+    if (!prefsHydrated || sessionBgmReady) return;
+    setSessionBgmTrack(bgmTrackPref);
+    setSessionBgmVolume(bgmVolumePref);
+  }, [prefsHydrated, sessionBgmReady, bgmTrackPref, bgmVolumePref]);
+
+  // Volume-only updates during focus (no timer / session impact).
+  useEffect(() => {
+    if (!sessionBgmReady || phase !== 'timer') return;
+    void bgmService.setVolume(sessionBgmVolume);
+  }, [sessionBgmVolume, sessionBgmReady, phase]);
+
+  // Play / switch / stop BGM for this focus session only.
+  useEffect(() => {
+    if (!sessionBgmReady || phase !== 'timer') return;
+
+    let cancelled = false;
+    (async () => {
+      if (sessionBgmTrack === 'off') {
+        await bgmService.stop();
+        if (!cancelled) setBgmActive(false);
+        return;
+      }
+
+      await bgmService.setVolume(sessionBgmVolume);
+      await bgmService.play(sessionBgmTrack, { restart: true });
+      if (cancelled) return;
+      if (pausedRef.current) {
+        await bgmService.pause();
+        setBgmActive(false);
+      } else {
+        setBgmActive(true);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [sessionBgmTrack, sessionBgmReady, phase]);
+
+  const persistSessionBgmPrefs = useCallback(async () => {
+    if (!sessionBgmReady) return;
+    await setBgmTrackPref(sessionBgmTrack);
+    await setBgmVolumePref(sessionBgmVolume);
+  }, [sessionBgmReady, sessionBgmTrack, sessionBgmVolume, setBgmTrackPref, setBgmVolumePref]);
 
   // Float + subtle pulse when running
   useEffect(() => {
@@ -321,7 +377,7 @@ export default function FocusScreen() {
               if (paused) {
                 resume();
                 void scheduleFocusTimerEnd(secs);
-                if (bgmTrack !== 'off') void bgmService.resume();
+                if (sessionBgmTrack !== 'off' && sessionBgmReady) void bgmService.resume();
               } else {
                 pause();
                 void cancelFocusTimerEnd();
@@ -399,9 +455,14 @@ export default function FocusScreen() {
 
       <FocusBgmSheet
         visible={showBgmSheet}
+        track={sessionBgmTrack ?? bgmTrackPref}
+        volume={sessionBgmVolume ?? bgmVolumePref}
+        onTrackChange={setSessionBgmTrack}
+        onVolumeChange={setSessionBgmVolume}
         onClose={() => {
           setShowBgmSheet(false);
-          setBgmActive(usePreferencesStore.getState().bgmTrack !== 'off');
+          void persistSessionBgmPrefs();
+          setBgmActive(sessionBgmTrack !== 'off' && sessionBgmTrack !== null);
         }}
       />
     </View>

@@ -22,6 +22,7 @@ import { DotBackground } from '@/components/ui/DotBackground';
 import { Colors } from '@/constants/theme';
 import { useAuthStore } from '@/stores/authStore';
 import { FocusCalendar } from '@/components/FocusCalendar';
+import { LeaderboardCard } from '@/components/stats/LeaderboardCard';
 import { getSessions, getCalendarData, getTasks } from '@/services/focoService';
 import { mockSessions, getMockCalendarData, mockTasks } from '@/data/mockData';
 import { usePetStore } from '@/stores/petStore';
@@ -872,6 +873,8 @@ export default function StatsScreen() {
             </View>
           ))}
         </View>
+
+        <LeaderboardCard currentUserId={userId} useMock={!userId} />
 
         {/* ── Focus History (Daily / Weekly / Monthly) ─── */}
         <View style={styles.section}>

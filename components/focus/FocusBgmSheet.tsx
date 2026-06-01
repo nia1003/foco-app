@@ -10,56 +10,54 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSound } from '@/components/SoundProvider';
 import { useAppTheme } from '@/hooks/useAppTheme';
-import { BGM_TRACKS, bgmService } from '@/services/bgmService';
-import {
-  usePreferencesStore,
-  type BgmTrackPreference,
-} from '@/stores/preferencesStore';
+import { BGM_TRACKS } from '@/services/bgmService';
+import type { BgmTrackPreference } from '@/stores/preferencesStore';
 
 interface Props {
   visible: boolean;
   onClose: () => void;
+  /** Current session BGM (not persisted until sheet closes). */
+  track: BgmTrackPreference;
+  volume: number;
+  onTrackChange: (track: BgmTrackPreference) => void;
+  onVolumeChange: (volume: number) => void;
 }
 
 const VOLUME_STEPS = [0.25, 0.4, 0.55, 0.7, 0.85] as const;
 
-export function FocusBgmSheet({ visible, onClose }: Props) {
+export function FocusBgmSheet({
+  visible,
+  onClose,
+  track,
+  volume,
+  onTrackChange,
+  onVolumeChange,
+}: Props) {
   const insets = useSafeAreaInsets();
   const { play } = useSound();
   const { colors, surfaces } = useAppTheme();
-  const bgmTrack = usePreferencesStore((s) => s.bgmTrack);
-  const bgmVolume = usePreferencesStore((s) => s.bgmVolume);
-  const setBgmTrack = usePreferencesStore((s) => s.setBgmTrack);
-  const setBgmVolume = usePreferencesStore((s) => s.setBgmVolume);
 
-  const [selected, setSelected] = useState<BgmTrackPreference>(bgmTrack);
-  const [volume, setVolume] = useState(bgmVolume);
+  const [selected, setSelected] = useState<BgmTrackPreference>(track);
+  const [localVolume, setLocalVolume] = useState(volume);
 
   useEffect(() => {
     if (!visible) return;
-    setSelected(bgmTrack);
-    setVolume(bgmVolume);
-  }, [visible, bgmTrack, bgmVolume]);
-
-  const applyTrack = async (track: BgmTrackPreference) => {
-    play('tap');
     setSelected(track);
-    await setBgmTrack(track);
-    if (track === 'off') {
-      await bgmService.stop();
-    } else {
-      await bgmService.setVolume(volume);
-      await bgmService.play(track);
-    }
+    setLocalVolume(volume);
+  }, [visible, track, volume]);
+
+  const applyTrack = (next: BgmTrackPreference) => {
+    play('tap');
+    setSelected(next);
+    onTrackChange(next);
   };
 
-  const applyVolume = async (next: number) => {
-    setVolume(next);
-    await setBgmVolume(next);
-    await bgmService.setVolume(next);
+  const applyVolume = (next: number) => {
+    setLocalVolume(next);
+    onVolumeChange(next);
   };
 
-  const nearestVolumeIndex = VOLUME_STEPS.findIndex((v) => Math.abs(v - volume) < 0.08);
+  const nearestVolumeIndex = VOLUME_STEPS.findIndex((v) => Math.abs(v - localVolume) < 0.08);
 
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
@@ -76,7 +74,7 @@ export function FocusBgmSheet({ visible, onClose }: Props) {
       >
         <Text style={[styles.title, { color: colors.ink }]}>環境音</Text>
         <Text style={[styles.sub, { color: colors.inkSoft }]}>
-          選一首背景音，專注時循環播放
+          僅在本次專注播放；切換音樂不會重設計時或影響紀錄
         </Text>
 
         <View style={styles.chipRow}>
@@ -138,14 +136,14 @@ export function FocusBgmSheet({ visible, onClose }: Props) {
             style={[styles.volBtn, { borderColor: surfaces.dividerStrong }]}
             onPress={() => {
               const idx = Math.max(0, (nearestVolumeIndex >= 0 ? nearestVolumeIndex : 2) - 1);
-              void applyVolume(VOLUME_STEPS[idx]);
+              applyVolume(VOLUME_STEPS[idx]);
             }}
             activeOpacity={0.8}
           >
             <Text style={{ color: colors.ink, fontSize: 18, fontWeight: '600' }}>−</Text>
           </TouchableOpacity>
           <Text style={[styles.volValue, { color: colors.ink }]}>
-            {Math.round(volume * 100)}%
+            {Math.round(localVolume * 100)}%
           </Text>
           <TouchableOpacity
             style={[styles.volBtn, { borderColor: surfaces.dividerStrong }]}
@@ -154,7 +152,7 @@ export function FocusBgmSheet({ visible, onClose }: Props) {
                 VOLUME_STEPS.length - 1,
                 (nearestVolumeIndex >= 0 ? nearestVolumeIndex : 2) + 1,
               );
-              void applyVolume(VOLUME_STEPS[idx]);
+              applyVolume(VOLUME_STEPS[idx]);
             }}
             activeOpacity={0.8}
           >
