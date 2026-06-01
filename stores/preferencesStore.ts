@@ -1,7 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { audioService } from '@/services/audioService';
-import type { BgmTrackId } from '@/services/bgmService';
 
 const KEYS = {
   sound: '@foco/soundEnabled',
@@ -20,12 +19,16 @@ interface PreferencesState {
   darkMode: boolean;
   focusDurationMin: number;
   avatarUri: string | null;
+  bgmTrack: BgmTrackPreference;
+  bgmVolume: number;
 
   hydrate: () => Promise<void>;
   setSoundEnabled: (v: boolean) => Promise<void>;
   setDarkMode: (v: boolean) => Promise<void>;
   setFocusDurationMin: (min: number) => Promise<void>;
   setAvatarUri: (uri: string | null) => Promise<void>;
+  setBgmTrack: (track: BgmTrackPreference) => Promise<void>;
+  setBgmVolume: (volume: number) => Promise<void>;
 }
 
 export const usePreferencesStore = create<PreferencesState>((set, get) => ({
@@ -34,6 +37,8 @@ export const usePreferencesStore = create<PreferencesState>((set, get) => ({
   darkMode: false,
   focusDurationMin: 25,
   avatarUri: null,
+  bgmTrack: 'off',
+  bgmVolume: 0.55,
 
   hydrate: async () => {
     try {
@@ -47,6 +52,15 @@ export const usePreferencesStore = create<PreferencesState>((set, get) => ({
         Math.max(5, Number(map[KEYS.duration]) || 25),
       );
       const avatarUri = map[KEYS.avatarUri] ?? null;
+      const bgmRaw = map[KEYS.bgmTrack];
+      const bgmTrack: BgmTrackPreference =
+        bgmRaw === 'rain' || bgmRaw === 'sunny' || bgmRaw === 'fireplace' || bgmRaw === 'off'
+          ? bgmRaw
+          : 'off';
+      const bgmVolume = Math.max(
+        0,
+        Math.min(1, Number(map[KEYS.bgmVolume]) || 0.55),
+      );
 
       audioService.setEnabled(soundEnabled);
 
@@ -56,6 +70,8 @@ export const usePreferencesStore = create<PreferencesState>((set, get) => ({
         darkMode,
         focusDurationMin,
         avatarUri,
+        bgmTrack,
+        bgmVolume,
       });
     } catch {
       set({ hydrated: true });
@@ -83,5 +99,16 @@ export const usePreferencesStore = create<PreferencesState>((set, get) => ({
     if (uri) await AsyncStorage.setItem(KEYS.avatarUri, uri);
     else await AsyncStorage.removeItem(KEYS.avatarUri);
     set({ avatarUri: uri });
+  },
+
+  setBgmTrack: async (track) => {
+    await AsyncStorage.setItem(KEYS.bgmTrack, track);
+    set({ bgmTrack: track });
+  },
+
+  setBgmVolume: async (v) => {
+    const clamped = Math.max(0, Math.min(1, v));
+    await AsyncStorage.setItem(KEYS.bgmVolume, String(clamped));
+    set({ bgmVolume: clamped });
   },
 }));
