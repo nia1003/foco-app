@@ -23,7 +23,7 @@
 | --- | --- | --- | --- | --- | --- | --- |
 | Bug 1 - Auth / Profile 流程錯誤 | 登入、註冊、設定 profile 時會跳出 bug | 使用者可完成登入 / 註冊 / profile 設定；無效帳密或缺少必填欄位時顯示可理解錯誤，且不造成卡死或錯誤 route | 流程中跳出錯誤；實際錯誤文字與觸發點需在 Phase 1 以 console / Supabase response 補齊 | 1. 冷啟 app，使用既有帳號登入。2. 登出後建立新帳號。3. 完成 profile setup。4. 關閉並重開 app，驗證既有 session restore。5. 分別輸入錯誤密碼與缺少必填欄位確認錯誤狀態 | iOS / Android / Expo Go 皆需跑；Phase 0 尚未取得真機截圖 | Phase 0 未取得 runtime log；Phase 1 需保存 sanitized auth / profile error |
 | Bug 2 - 專注追蹤數據不足 | 目前 session 只追蹤 `pause`、`left app` | 能追蹤更完整且可分析的專注事件或統計資料，且新增資料可被 session-complete、Stats、dashboard read-model 或後續 Phase 3 分類讀取 | 可用資料過少，後續洞察與分類不夠可靠 | 1. 建立任務並開始 Focus。2. 暫停 / 繼續至少 2 次。3. 將 app background 再 foreground。4. 完成本次 session 並送出 Reflection。5. 檢查送往 `session-complete` 的 payload 與 session row 是否只有 pause / left app 類資料 | iOS / Android 需分別確認 background / foreground tracking；Phase 0 僅完成 source-of-truth 初查 | 已知 source of truth：`app/(app)/focus.tsx` -> `types/SessionPayload` -> `supabase/functions/session-complete/index.ts`；Phase 2 補 payload / DB evidence |
-| Bug 3 - 輸入時鍵盤遮住頁面區塊 | 使用者輸入時，鍵盤會擋住表單或按鈕 | 鍵盤彈出時頁面應往上推，仍能看到正在輸入的欄位與主要操作 | 畫面區塊被鍵盤遮住 | 1. 在 login email / password 欄位叫出鍵盤。2. 在 signup email / password 欄位叫出鍵盤。3. 在 profile setup 表單叫出鍵盤。4. 在 Home 任務輸入欄叫出鍵盤。5. 在 Reflection 文字輸入欄叫出鍵盤。6. 驗證主要 CTA 未被鍵盤遮住且可點擊 | iOS / Android 鍵盤行為需分開驗證；Phase 0 尚未跑 simulator / 真機 | Phase 0 文件化重現範圍；Phase 4 需補 before / after 截圖或 manual smoke 結果 |
+| Bug 3 - 輸入時鍵盤遮住頁面區塊 | 使用者輸入時，鍵盤會擋住表單或按鈕 | 鍵盤彈出時頁面應往上推，仍能看到正在輸入的欄位與主要操作 | 畫面區塊被鍵盤遮住 | 1. 在 login email / password 欄位叫出鍵盤。2. 在 signup email / password 欄位叫出鍵盤。3. 在 profile setup 表單叫出鍵盤。4. 在 Home 任務輸入欄叫出鍵盤。5. 在 Reflection 文字輸入欄叫出鍵盤。6. 驗證主要 CTA 未被鍵盤遮住且可點擊 | 已補 keyboard avoiding / scroll 行為；iOS / Android manual smoke 尚未執行 | Phase 4 已完成實作；需補 before / after 截圖或 manual smoke 結果 |
 | Bug 4 - 分類邏輯不穩或不夠準 | session 分類結果需要優化 | 長期專注人格改由最近 5 到 8 次 session 與長期 baseline 的 aggregate signals 推導；單次 session 結果仍以 `quality_score` 驅動 | 目前分類可能過度依賴單次資料與單次 `focus_type_result` | 1. 準備同一使用者最近多筆 session。2. 建立一筆異常高或異常低品質 session。3. 進入 Analysis / Stats。4. 檢查分類是否因單次異常完全翻轉。5. 確認單次 session 畫面不顯示 DISC label | Stats / Analysis 相關流程；Phase 0 僅完成 source-of-truth 初查 | 已知相關入口：`app/(app)/analysis.tsx`、`app/(app)/stats.tsx`、`services/focoService.ts` 的 session 讀取；Phase 3 補公式 evidence |
 
 ## 成功標準
@@ -375,9 +375,41 @@ Source of truth 初判：
 非目標與限制：
 
 - 不改 XP 公式；XP values 仍由後端管理。
+- 不把所有 Phase 2 tracking 欄位直接塞進單次 `quality_score`；只允許保守納入客觀中斷強度與完成度校準。
 - 不讓單次 Analysis / Reward 顯示 DISC label。
 - 不把「分心原因」直接命名成負面人格；它只能作為 risk / context signal。
 - 不要求 Phase 3 一次新增 dashboard read-model table；若 sessions 查詢已足夠，先用 helper 聚合。
+
+### Phase 3A-0 - Quality Score 公式評估與保守修正
+
+目的：
+
+- 評估 Phase 2 新增 tracking signals 是否應影響單次 `quality_score`，並只做可解釋、低風險的公式修正。
+- 保持 XP 公式不變；若 `quality_score` 改變，XP 只透過既有 multiplier 間接受影響。
+- 避免把主觀或 context signals 直接變成扣分，降低使用者被錯誤懲罰的風險。
+
+可能目標檔案：
+
+- `supabase/functions/session-complete/index.ts`
+- `lib/sessionScoring.ts`
+- `__tests__/session-scoring.test.ts`
+- `README.md`
+
+公式調整方向：
+
+1. 納入 `pause_total_sec`，讓短暫多次暫停與長時間暫停有不同扣分。
+2. 將 `left_app_total_sec` 從單一門檻扣分改成漸進式中斷強度扣分，避免離開 3 分鐘與 20 分鐘被視為相同。
+3. 重新評估 `completion_percent` 與 `actual_duration / planned_duration` 的關係，避免完全由自評完成度覆蓋客觀完成比例。
+4. `mood_score` 不直接影響 `quality_score`；只作為 Stats / recommendation / risk signal。
+5. `distraction_reasons` 不直接影響 `quality_score`；只作為 reason chips、risk signals 或長期分心模式統計。
+6. `events` 不直接進公式；只用於 timeline、debug 或必要時驗證 summary 欄位合理性。
+
+驗收項目：
+
+- `quality_score` 公式仍維持 0 到 100，且低中斷、高完成 session 不會被新權重意外壓低。
+- `pause_total_sec` / `left_app_total_sec` 的影響可由 tests 清楚驗證。
+- `mood_score`、`distraction_reasons` 不會直接改變單次分數。
+- README scoring 說明與 backend / fallback helper 保持一致。
 
 ### Phase 3A - 分類模型契約與 helper
 
@@ -578,10 +610,11 @@ Manual smoke test 視 bug 範圍選跑：
 | Phase 2C - 前端 instrumentation | 完成 | 已補 Focus tracking contract helper、Reflection tracking submit 與 focused tests |
 | Phase 2D - 後端 ingestion 與 contract test | 完成 | 已補 session-complete request normalize、舊 client fallback 與 backend contract tests |
 | Phase 2E - Dashboard / read-model readiness | 完成 | 已補 tracking aggregate helper、service read-model 與 focused tests，不新增 UI |
+| Phase 3A-0 - Quality Score 公式評估與保守修正 | 未開始 | 評估 `pause_total_sec`、`left_app_total_sec` 與 completion calibration；不直接使用 mood / distraction tags 扣分 |
 | Phase 3A - 分類模型契約與 helper | 未開始 | 定義 aggregate 專注人格模型、confidence 與 outlier guard |
 | Phase 3B - Stats aggregate 接線 | 未開始 | Stats 改用 helper 的 `typeScores` / `dominantType`，保留舊資料 fallback |
 | Phase 3C - 人格描述與建議文案 | 未開始 | 補清楚四型中文名稱、reason chips、risk signals 與建議 |
 | Phase 3D - 測試與回歸驗證 | 未開始 | 覆蓋單次異常、趨勢改變、資料不足與 optional 欄位缺失 |
-| Phase 4 - 鍵盤遮擋輸入區塊 | 未開始 | 需 iOS / Android manual smoke |
+| Phase 4 - 鍵盤遮擋輸入區塊 | 已完成實作 | 已補 login / signup / profile / Home task modal / reflection 的 keyboard avoiding 或 scroll 行為；需 iOS / Android manual smoke |
 | Phase 6 - 整體回歸測試 | 未開始 | 待補 |
 | Phase 7 - 文件、開發日誌與交付檢查 | 未開始 | 待補 |

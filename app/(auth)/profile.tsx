@@ -55,12 +55,18 @@ export default function ProfileScreen() {
       <AppBackground />
       <KeyboardAvoidingView
         style={{ flex: 1 }}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        keyboardVerticalOffset={0}
       >
         <View style={styles.content}>
           <FocoBar back />
 
-          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={localStyles.scrollContent}>
+          <ScrollView
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={localStyles.scrollContent}
+            keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
+            keyboardShouldPersistTaps="handled"
+          >
             <FrostCard radius={32}>
               <Text style={styles.heading}>Set up your profile</Text>
               <Text style={styles.sub}>Almost there — just a few more details.</Text>
@@ -117,7 +123,7 @@ export default function ProfileScreen() {
 }
 
 const localStyles = StyleSheet.create({
-  scrollContent: { paddingBottom: 40 },
+  scrollContent: { flexGrow: 1, paddingBottom: 40 },
   fieldLabel: { marginTop: 28, marginBottom: 8 },
   pwHint: { fontSize: 11, marginTop: 8 },
 });

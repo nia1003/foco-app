@@ -3,6 +3,8 @@ import { useFocusEffect } from '@react-navigation/native';
 import {
   Alert,
   GestureResponderEvent,
+  KeyboardAvoidingView,
+  Platform,
   ScrollView,
   Text,
   TouchableOpacity,
@@ -193,10 +195,16 @@ export default function ReflectionScreen() {
     <View style={styles.root}>
       <AppBackground />
 
+      <KeyboardAvoidingView
+        style={styles.keyboardAvoider}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        keyboardVerticalOffset={0}
+      >
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
+        keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
         keyboardShouldPersistTaps="handled"
       >
         {/* ── Heading ───────────────────────────── */}
@@ -281,6 +289,7 @@ export default function ReflectionScreen() {
           <Text style={styles.skipText}>跳過，直接看結果</Text>
         </TouchableOpacity>
       </ScrollView>
+      </KeyboardAvoidingView>
     </View>
   );
 }

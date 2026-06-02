@@ -57,6 +57,7 @@ export function createReflectionSliderStyles({ colors, surfaces }: AppTheme) {
 export function createReflectionStyles({ colors, surfaces, screenBg }: AppTheme) {
   return StyleSheet.create({
     root: { flex: 1, backgroundColor: screenBg },
+    keyboardAvoider: { flex: 1 },
     scroll: { flex: 1 },
     content: { paddingHorizontal: 24, paddingTop: 72, paddingBottom: 60 },
 
