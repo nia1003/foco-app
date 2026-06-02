@@ -25,23 +25,26 @@ function calcQualityScore(params: {
   completed: boolean
   earlyStop: boolean
   pauseCount: number
+  pauseTotalSec: number
   leftAppCount: number
   leftAppTotalSec: number
 }): number {
   const { actualDuration, plannedDuration, completionPercent, completed, earlyStop,
-          pauseCount, leftAppCount, leftAppTotalSec } = params
+          pauseCount, pauseTotalSec, leftAppCount, leftAppTotalSec } = params
 
+  const durationCompletionRatio = plannedDuration > 0
+    ? Math.min(actualDuration / plannedDuration, 1.0)
+    : 1.0
   const reflectionCompletionRatio = completionPercent !== null ? completionPercent / 100 : null
+  const completionRatio = reflectionCompletionRatio !== null
+    ? (reflectionCompletionRatio * 0.7) + (durationCompletionRatio * 0.3)
+    : durationCompletionRatio
 
   if (earlyStop) {
-    const ratio = reflectionCompletionRatio ?? (plannedDuration > 0 ? actualDuration / plannedDuration : 0)
-    return Math.round(ratio * 40)
+    return Math.round(completionRatio * 40)
   }
 
   // 完成度 (0–70)
-  const completionRatio = reflectionCompletionRatio ?? (plannedDuration > 0
-    ? Math.min(actualDuration / plannedDuration, 1.0)
-    : 1.0)
   let score = Math.round(completionRatio * 70)
 
   // 完成獎勵 (+15)
@@ -49,12 +52,11 @@ function calcQualityScore(params: {
 
   // 暫停扣分：每次 -5，最多扣 20
   score -= Math.min(pauseCount * 5, 20)
+  score -= Math.min(Math.floor(pauseTotalSec / 120) * 3, 9)
 
   // 切出 App 扣分：每次 -8，最多扣 25
   score -= Math.min(leftAppCount * 8, 25)
-
-  // 長時間切出扣分（超過 2 分鐘算嚴重分心）
-  if (leftAppTotalSec > 120) score -= 10
+  score -= Math.min(Math.floor(leftAppTotalSec / 60) * 5, 20)
 
   return Math.max(0, Math.min(100, score))
 }
@@ -179,6 +181,7 @@ serve(async (req) => {
       completed:        completed,
       earlyStop:       early_stop,
       pauseCount:      pause_count,
+      pauseTotalSec:   pause_total_sec,
       leftAppCount:    left_app_count,
       leftAppTotalSec: left_app_total_sec,
     })

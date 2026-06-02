@@ -88,7 +88,7 @@ FOCO 是一款以電子寵物為核心動力的專注 App。每次完成一段�
 
 Quality Score 先算本輪完成比例：
 
-- 有 `completion_percent` 時，用反思表單的完成度：`completion_percent / 100`
+- 有 `completion_percent` 時，用保守混合：`completion_percent / 100 * 0.7 + durationRatio * 0.3`
 - 沒有 `completion_percent` 時，用計時比例：`actual_duration / planned_duration`，最高 1.0
 - `planned_duration <= 0` 時，視為 1.0
 
@@ -99,8 +99,9 @@ Quality Score 先算本輪完成比例：
 | 基礎分 | `round(completionRatio * 70)` |
 | 完成任務 | `+15` |
 | 暫停 | 每次 `-5`，最多扣 `20` |
+| 暫停累計時間 | 每滿 120 秒 `-3`，最多扣 `9` |
 | 切出 App | 每次 `-8`，最多扣 `25` |
-| 切出 App 超過 120 秒 | 額外 `-10` |
+| 切出 App 累計時間 | 每滿 60 秒 `-5`，最多扣 `20` |
 | 提前放棄 `early_stop` | 直接回傳 `round(completionRatio * 40)` |
 
 最後會 clamp 到 `0–100`。
