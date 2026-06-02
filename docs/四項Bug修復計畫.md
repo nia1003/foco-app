@@ -22,7 +22,7 @@
 | Bug | 使用者可見症狀 | 預期行為 | 實際行為 | 重現步驟 | 平台 / 環境 | 相關截圖或 log |
 | --- | --- | --- | --- | --- | --- | --- |
 | Bug 1 - Auth / Profile 流程錯誤 | 登入、註冊、設定 profile 時會跳出 bug | 使用者可完成登入 / 註冊 / profile 設定；無效帳密或缺少必填欄位時顯示可理解錯誤，且不造成卡死或錯誤 route | 流程中跳出錯誤；實際錯誤文字與觸發點需在 Phase 1 以 console / Supabase response 補齊 | 1. 冷啟 app，使用既有帳號登入。2. 登出後建立新帳號。3. 完成 profile setup。4. 關閉並重開 app，驗證既有 session restore。5. 分別輸入錯誤密碼與缺少必填欄位確認錯誤狀態 | iOS / Android / Expo Go 皆需跑；Phase 0 尚未取得真機截圖 | Phase 0 未取得 runtime log；Phase 1 需保存 sanitized auth / profile error |
-| Bug 2 - 專注追蹤數據不足 | 目前 session 只追蹤 `pause`、`left app` | 能追蹤更完整且可分析的專注事件或統計資料，且新增資料可被 session-complete、Stats 或後續分類讀取 | 可用資料過少，後續洞察與分類不夠可靠 | 1. 建立任務並開始 Focus。2. 暫停 / 繼續至少 2 次。3. 將 app background 再 foreground。4. 完成本次 session 並送出 Reflection。5. 檢查送往 `session-complete` 的 payload 與 session row 是否只有 pause / left app 類資料 | iOS / Android 需分別確認 background / foreground tracking；Phase 0 僅完成 source-of-truth 初查 | 已知 source of truth：`app/(app)/focus.tsx` -> `types/SessionPayload` -> `supabase/functions/session-complete/index.ts`；Phase 2 補 payload / DB evidence |
+| Bug 2 - 專注追蹤數據不足 | 目前 session 只追蹤 `pause`、`left app` | 能追蹤更完整且可分析的專注事件或統計資料，且新增資料可被 session-complete、Stats、dashboard read-model 或後續 Phase 3 分類讀取 | 可用資料過少，後續洞察與分類不夠可靠 | 1. 建立任務並開始 Focus。2. 暫停 / 繼續至少 2 次。3. 將 app background 再 foreground。4. 完成本次 session 並送出 Reflection。5. 檢查送往 `session-complete` 的 payload 與 session row 是否只有 pause / left app 類資料 | iOS / Android 需分別確認 background / foreground tracking；Phase 0 僅完成 source-of-truth 初查 | 已知 source of truth：`app/(app)/focus.tsx` -> `types/SessionPayload` -> `supabase/functions/session-complete/index.ts`；Phase 2 補 payload / DB evidence |
 | Bug 3 - 輸入時鍵盤遮住頁面區塊 | 使用者輸入時，鍵盤會擋住表單或按鈕 | 鍵盤彈出時頁面應往上推，仍能看到正在輸入的欄位與主要操作 | 畫面區塊被鍵盤遮住 | 1. 在 login email / password 欄位叫出鍵盤。2. 在 signup email / password 欄位叫出鍵盤。3. 在 profile setup 表單叫出鍵盤。4. 在 Home 任務輸入欄叫出鍵盤。5. 在 Reflection 文字輸入欄叫出鍵盤。6. 驗證主要 CTA 未被鍵盤遮住且可點擊 | iOS / Android 鍵盤行為需分開驗證；Phase 0 尚未跑 simulator / 真機 | Phase 0 文件化重現範圍；Phase 4 需補 before / after 截圖或 manual smoke 結果 |
 | Bug 4 - 分類邏輯不穩或不夠準 | session 分類結果需要優化 | 分類可參考最近 3 到 5 次專注平均，降低單次 session 波動；單次 session 結果仍以 `quality_score` 驅動 | 目前分類可能過度依賴單次資料 | 1. 準備同一使用者最近多筆 session。2. 建立一筆異常高或異常低品質 session。3. 進入 Analysis / Stats。4. 檢查分類是否因單次異常完全翻轉。5. 確認單次 session 畫面不顯示 DISC label | Stats / Analysis 相關流程；Phase 0 僅完成 source-of-truth 初查 | 已知相關入口：`app/(app)/analysis.tsx`、`app/(app)/stats.tsx`、`services/focoService.ts` 的 session 讀取；Phase 3 補公式 evidence |
 
@@ -133,16 +133,152 @@ Phase 1 結果（2026-06-01）：
 
 目的：
 
-- 擴充 session tracking data，讓後續洞察與分類不只依賴 `pause`、`left app`。
+- 建立可信、可回溯、可被 dashboard / Stats / 後續分析使用的 session tracking data pipeline。
+- 本階段不是 bug fix，也不直接調整 `quality_score`、XP 或使用者可見分類；分數公式調整留到 Phase 3。
+
+拆分原則：
+
+- Phase 2A - 指標定義與資料契約。
+- Phase 2B - 儲存設計與 migration。
+- Phase 2C - 前端 instrumentation。
+- Phase 2D - 後端 ingestion 與 payload contract test。
+- Phase 2E - Dashboard / read-model readiness。
+
+### Phase 2A - 指標定義與資料契約
+
+目的：
+
+- 先定義 tracking terminology、raw signals、derived metrics 與 payload contract，避免在實作時把資料收集、分數公式、dashboard 呈現混在一起。
+
+目前已存在的資料線索：
+
+- `pause_count`、`pause_total_sec`：使用者在 focus session 中手動暫停的次數與累計秒數。
+- `left_app_count`、`left_app_total_sec`：focus session timer running 時 app 從 active 切到 inactive / background 並返回的次數與累計秒數。
+- `events`：session timeline，目前事件型別為 `pause`、`resume`、`left_app`、`returned`。
+- `early_stop`：使用者提前結束且未達完成門檻。
+- `planned_duration`、`actual_duration`：設定專注秒數與扣除 pause / left app 後的實際專注秒數。
+- `completion_percent`、`mood_score`、`distraction_reasons`：reflection 階段由使用者回報的完成度、心情與分心原因。
+- 最適專注長度推薦：目前應視為 derived insight，不是單次 session payload 的 raw field；需要由多次 session 的 tracking data 聚合推導。
+
+資料分類：
+
+| 類型 | 欄位 / 事件 | 來源 | 用途 |
+| --- | --- | --- | --- |
+| Raw event | `pause`、`resume`、`left_app`、`returned` | Focus timer / AppState | 還原 session timeline、debug tracking、未來分析事件序列 |
+| Session summary | `pause_count`、`pause_total_sec`、`left_app_count`、`left_app_total_sec` | Timer snapshot | Stats aggregate、dashboard 指標、後續分析 input |
+| Duration signal | `planned_duration`、`actual_duration`、duration gap / ratio | Timer snapshot | 完成度推估、趨勢分析、後續分析 input |
+| Completion signal | `completed`、`early_stop`、`completion_percent` | Timer + Reflection | 區分自然完成、提前結束、主觀完成度 |
+| Reflection signal | `mood_score`、`completion_percent`、`distraction_reasons` | 微反思表單 | 使用者自評、分心原因標籤統計、dashboard insight、後續分析輔助 |
+| Derived insight | 最適專注長度推薦 | 多次 session aggregate | Dashboard / Stats 建議與長期趨勢，不直接寫入單次 session payload |
+
+推薦納入的追蹤 / 洞察項目：
+
+- 暫停總時間：保留 `pause_total_sec`，並與 `pause_count` 一起作為中斷強度指標。
+- 結束後專注自評：由微反思表單的 `completion_percent` 表示；後續可與實際完成比例交叉比對。
+- 分心原因標籤統計：由微反思表單的 `distraction_reasons` 聚合；單次只存 tags，統計由 dashboard / Stats read-model 計算。
+- App 離開總時長：保留 `left_app_total_sec`，並與 `left_app_count` 一起作為外部中斷指標。
+- 最適專注長度推薦：不作為 raw tracking 欄位；由多次 session 的 `planned_duration`、`actual_duration`、`completion_percent`、`pause_total_sec`、`left_app_total_sec` 推導。
+
+衍生指標設計方向：
+
+| 洞察 | 建議輸入 | 初步規則方向 | 階段 |
+| --- | --- | --- | --- |
+| 中斷強度 | `pause_count`、`pause_total_sec`、`left_app_count`、`left_app_total_sec` | 分開保存手動暫停與離開 app，不先合併成單一 distraction score | Phase 2E / Phase 3 |
+| 自評落差 | `actual_duration` / `planned_duration`、`completion_percent` | 比較客觀完成比例與使用者自評，找出高時長但低自評或低時長但高自評案例 | Phase 2E / Phase 3 |
+| 分心原因排行 | `distraction_reasons` | 最近 N 次 session 聚合 tag frequency，避免單次標籤誤導 | Phase 2E |
+| 最適專注長度 | `planned_duration`、`actual_duration`、`completion_percent`、pause / left app totals | 從最近多次 session 找完成度高、中斷低的 duration bucket | Phase 3 或後續 dashboard phase |
+
+事件語意：
+
+- `pause`：使用者在 focus session timer running 時主動按下 Pause。
+- `resume`：使用者從手動暫停狀態回到 focus timer running。
+- `left_app`：focus session timer running 且未手動暫停時，AppState 從 active 進入 inactive / background。
+- `returned`：前一次 `left_app` 後，AppState 回到 active。
+- `early_stop`：使用者提前結束且 `actual_duration` 未達完成門檻；它是 session-level flag，不是 timeline event。
+- `completed`：本次 session 是否達完成門檻；目前可被 `completion_percent >= 90` 覆蓋。
+- `abandoned`：目前不新增正式欄位。若未來需要追蹤「離開 focus flow 且未送出 reflection」，應另設 draft / abandoned session 流程，不塞進 `session-complete`。
+
+資料契約決策：
+
+- Phase 2A 不新增欄位、不改分數、不改 UI。
+- `quality_score` 與 XP 仍由 `session-complete` 管理，Phase 2 只保證 tracking data 可被後續分析或公式讀取。
+- `events` 保留 raw timeline；summary columns 保留給查詢與 aggregate，避免 dashboard 每次都解析 timeline。
+- Reflection signals 先維持存在 `sessions` row；除非未來有多次 reflection 或長文分析需求，否則暫不拆獨立 reflection table。
+- 微反思表單內的自評與分心原因是 Phase 2 的正式資料來源之一，但 Phase 2A 只定義契約，不重做表單 UI。
+- 最適專注長度推薦屬於 derived insight；Phase 2 只建立資料 pipeline，推薦公式與呈現留到 Phase 3 或後續 dashboard phase。
+- 鍵盤輸入、profile 行為、登入 / 註冊行為不算 focus distraction；只有 focus session 期間的 timer / AppState / reflection data 進入本契約。
+- 舊 client 缺少新欄位時，後端應 fallback 到安全預設值，不讓 session-complete 失敗。
+
+Phase 2A 驗收項目：
+
+- Phase 2 已拆成 2A 到 2E，後續實作邊界清楚。
+- 已定義目前 tracking 欄位與事件語意。
+- 已納入暫停總時間、微反思自評、分心原因標籤統計、App 離開總時長、最適專注長度推薦的資料 pipeline 設計位置。
+- 已確認 Phase 2A 不修改 `quality_score`、XP 或 UI。
+- 已明確標記 `abandoned` 暫不納入本輪資料契約。
+
+### Phase 2B - 儲存設計與 migration
+
+目的：
+
+- 根據 Phase 2A 契約確認既有 sessions 欄位是否足夠，若不足才新增 migration。
+
+待確認：
+
+- 是否需要新增 `duration_gap_sec`、`focus_ratio` 這類 derived summary 欄位，或維持查詢時計算。
+- 是否需要新增 dashboard read-model / view 來保存最適專注長度、分心原因統計等 aggregate 結果；初步建議先查詢時計算，不急著寫回 sessions。
+- 是否需要為 `events` 加 schema validation，避免任意 json 進入 sessions。
+- 是否需要獨立 `session_events` table；初步判斷 dashboard aggregate 不需要，事件級查詢或大量 timeline 分析才需要。
+
+Phase 2B 結果（2026-06-02）：
+
+- 盤點結果：既有 `sessions` 已具備 Phase 2A 所需 raw / summary 欄位，包括 `planned_duration`、`actual_duration`、`pause_count`、`pause_total_sec`、`left_app_count`、`left_app_total_sec`、`completed`、`early_stop`、`quality_score`、`events`、`distraction_reasons`、`completion_percent`、`mood_score`。
+- 決策：不新增 `duration_gap_sec`、`focus_ratio` 欄位；這兩者由查詢或 helper 從 `planned_duration` / `actual_duration` 計算，避免把 derived data 寫回 session row。
+- 決策：暫不新增 dashboard read-model / view，也不拆 `session_events` table；Phase 2E 先從 `sessions` 聚合，只有未來需要大量事件級查詢或 timeline 分析時才拆表。
+- Migration：新增 `supabase/migrations/20260602000001_session_tracking_storage.sql`，補齊 tracking summary 欄位與 `events` 的 default / non-null hardening。
+- Migration：新增 `sessions_tracking_metrics_check`，限制 duration、pause、left app、`quality_score`、`completion_percent`、`mood_score` 的合法範圍。
+- Migration：新增 `public.is_valid_session_events(jsonb)` 與 `sessions_events_shape_check`，限制 `events` 必須是 array，且每個 event 只能是 `pause`、`resume`、`left_app`、`returned` 並帶 numeric `at`。
+- 相容性：`events` 與 metrics check 使用 `NOT VALID`，新寫入會被約束，既有 rows 不會因舊資料未清理而阻擋 migration。
+
+### Phase 2C - 前端 instrumentation
+
+目的：
+
+- 補齊 Focus / Reflection 期間真正需要送出的 tracking payload。
 
 待確認的追蹤項目：
 
 - pause 次數與總暫停時間。
 - app background / foreground 次數與離開總時長。
-- timer 是否提前結束或放棄。
+- timer 是否提前結束。
 - 實際專注時長與設定時長差距。
 - reflection completion、mood、distraction reasons。
+- 微反思表單送出的自評與分心原因需明確併入 session tracking contract。
 - 鍵盤輸入或 profile 行為不應被當作專注中 distraction，除非事件發生在 focus session 內。
+
+### Phase 2D - 後端 ingestion 與 contract test
+
+目的：
+
+- 確認 `session-complete` 對 Phase 2 tracking payload 的接收、normalize、保存與舊 client fallback。
+
+驗收項目：
+
+- 完成一次 focus session 後，可查到新增或確認後的 tracking data。
+- `pause`、`left app` 既有資料不被破壞。
+- 後端對缺少新欄位的舊 client 有合理 fallback。
+
+### Phase 2E - Dashboard / read-model readiness
+
+目的：
+
+- 讓新增 tracking data 能被 Stats aggregate、dashboard read-model 或後續 Phase 3 分類邏輯讀取。
+
+驗收項目：
+
+- `services/focoService.ts` 或 aggregate helper 能讀到 dashboard 所需 tracking 欄位。
+- 能用最近多次 session aggregate 產出分心原因標籤統計、最適專注長度推薦的輸入資料。
+- 不要求本階段完成 dashboard UI，只要求資料可查、可聚合。
 
 可能目標檔案：
 
@@ -152,20 +288,12 @@ Phase 1 結果（2026-06-01）：
 - `supabase/functions/session-complete/index.ts`
 - sessions / reflections / event log 相關資料表。
 
-流程：
+整體驗收項目：
 
-1. 先盤點目前實際保存了哪些 tracking 欄位。
-2. 決定最小事件 taxonomy，不把未來進階分析一次塞進本輪。
-3. 確認資料應存在 session row、reflection row，或獨立 event log。
-4. 若需要 migration，先寫出欄位與回填策略，再實作。
-5. 補 payload contract test，確認前端送出的 tracking data 被後端接收與保存。
-
-驗收項目：
-
-- 完成一次 focus session 後，可查到新增 tracking data。
-- `pause`、`left app` 既有資料不被破壞。
-- 新增資料能被 Stats aggregate 或後續分類邏輯讀取。
-- 後端對缺少新欄位的舊 client 有合理 fallback。
+- Phase 2D 完成後，一次 focus session 可查到契約定義的 tracking data。
+- Phase 2D 完成後，`pause`、`left app` 既有資料不被破壞。
+- Phase 2E 完成後，新增或確認後的資料能被 Stats aggregate、dashboard read-model 或後續 Phase 3 分類邏輯讀取。
+- Phase 3 才調整 scoring / classification，Phase 2 不直接改使用者可見分數。
 
 ## Phase 3 - 分類邏輯優化
 
@@ -177,6 +305,7 @@ Phase 1 結果（2026-06-01）：
 
 - 單次 session 的 quality、distraction、completion、pause / left app 不應直接決定長期分類。
 - DISC 類型仍只應出現在 Stats aggregate，不回到單次 session 結果頁。
+- 分心類型人格屬於 Phase 3 或後續分類優化，不放進 Phase 2 data pipeline；Phase 2 只提供它需要的 tracking inputs。
 
 可能目標檔案：
 
@@ -193,7 +322,8 @@ Phase 1 結果（2026-06-01）：
 3. 將分類輸入拆成：
    - 單次 session 結果：只影響本次 Analysis / Reward。
    - 最近 session 平均：影響 Stats aggregate 或趨勢分類。
-4. 補分類 helper 的 unit test：
+4. 評估分心類型人格是否應由 interruption metrics、reflection tags、completion trend 等 aggregate data 推導。
+5. 補分類 helper 的 unit test：
    - 單次異常值不應完全翻轉分類。
    - 最近 session 平均有明顯趨勢時，分類應跟著變化。
    - session 數不足時有 fallback。
@@ -203,6 +333,7 @@ Phase 1 結果（2026-06-01）：
 - 分類邏輯可用最近幾次專注平均。
 - 新使用者或 session 數不足時不會 crash，也不顯示誤導性結論。
 - 單次 session 畫面仍不顯示 DISC type label。
+- 分心類型人格若納入，必須使用 aggregate data，不依賴單次 session 波動。
 - Stats aggregate 的分類結果有測試覆蓋。
 
 ## Phase 4 - 鍵盤遮擋輸入區塊
@@ -303,7 +434,11 @@ Manual smoke test 視 bug 範圍選跑：
 | --- | --- | --- |
 | Phase 0 - Triage 與基準確認 | 完成 | 已補重現矩陣與測試 baseline；runtime log / 截圖留到各修復 Phase 補 evidence |
 | Phase 1 - Auth / Profile 流程錯誤 | 完成 | 已修正 profile source of truth 分裂並補 auth-profile regression test；仍需真機 smoke 登入 / 註冊 / restore |
-| Phase 2 - 專注追蹤數據擴充 | 未開始 | 需確認資料表與 payload contract |
+| Phase 2A - 指標定義與資料契約 | 完成 | 已拆分 Phase 2A-2E；本階段只定義 tracking contract，不改 scoring / XP / UI |
+| Phase 2B - 儲存設計與 migration | 完成 | 已確認 sessions 欄位足夠；新增 tracking storage migration、events jsonb validation；暫不新增 session_events table |
+| Phase 2C - 前端 instrumentation | 未開始 | 依 2A 契約補 Focus / Reflection tracking payload |
+| Phase 2D - 後端 ingestion 與 contract test | 未開始 | 確認 session-complete normalize、保存與舊 client fallback |
+| Phase 2E - Dashboard / read-model readiness | 未開始 | 讓 Stats / dashboard 可讀取 tracking data，不要求先做 UI |
 | Phase 3 - 分類邏輯優化 | 未開始 | 參考最近 3 到 5 次專注平均 |
 | Phase 4 - 鍵盤遮擋輸入區塊 | 未開始 | 需 iOS / Android manual smoke |
 | Phase 6 - 整體回歸測試 | 未開始 | 待補 |
