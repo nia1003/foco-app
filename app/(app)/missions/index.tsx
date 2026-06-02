@@ -202,14 +202,6 @@ export default function MissionsScreen() {
         {/* Task list */}
         <Text style={s.sectionLabel}>my tasks</Text>
 
-        {tabTasks.length === 0 && (
-          <View style={[s.taskCard, s.emptyCard]}>
-            <Text style={s.emptyText}>
-              No {tab === 'task' ? 'deadline' : 'daily'} tasks yet.
-            </Text>
-          </View>
-        )}
-
         {tabTasks.length > 0 && (
           <View style={s.taskGrid}>
             {tabTasks.map((task: Task) => (
