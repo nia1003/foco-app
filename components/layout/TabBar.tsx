@@ -91,11 +91,6 @@ export function TabBar() {
 
   if (HIDDEN_ROUTES.some((r) => pathname.includes(r))) return null;
 
-  // Home route uses its own EmbeddedTabBar (lives inside the dark section).
-  // Showing the global Tab Bar here would float over Page 1.
-  const isHome = pathname === '/home' || pathname.endsWith('/home');
-  if (isHome) return null;
-
   const muted = colors.inkSoft;
   const glassColor = surfaces.pillBg;
   const glassBorder = surfaces.pillBorder;

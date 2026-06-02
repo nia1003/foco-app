@@ -12,8 +12,11 @@ import {
   Alert,
   Animated,
   Dimensions,
+  Keyboard,
+  KeyboardAvoidingView,
   NativeScrollEvent,
   NativeSyntheticEvent,
+  Platform,
   ScrollView,
   StyleSheet,
   Text,
@@ -56,7 +59,7 @@ const { width: SCREEN_W, height: SCREEN_H } = Dimensions.get('window');
 const PET_CARD_W    = Math.round(SCREEN_W * 0.72);
 const PET_SECTION_H = 440;
 const HERO_SECTION_H = SCREEN_H - PET_SECTION_H; // fills rest of page 1
-const EMBEDDED_TAB_RESERVED = 140;
+const EMBEDDED_TAB_RESERVED = 180;
 
 const LIGHT_BG = '#EFE8E0';
 const DARK_BG  = 'rgba(255,255,255,0.98)';
@@ -125,7 +128,6 @@ function TaskCard({
           width: 38,
           height: 38,
           borderRadius: 12,
-          backgroundColor: surfaces.emojiCellBg,
           alignItems: 'center',
           justifyContent: 'center',
         },
@@ -352,12 +354,16 @@ export default function HomeScreen() {
   const [activePage2Tab, setActivePage2Tab]           = useState<Page2Tab>('home');
   const [addTaskOpen, setAddTaskOpen]                 = useState(false);
   const [page2ScrollEnabled, setPage2ScrollEnabled]   = useState(true);
+  const [timerInputEditing, setTimerInputEditing]     = useState(false);
+  const [keyboardHeight, setKeyboardHeight]           = useState(0);
   const [editTaskId, setEditTaskId]                   = useState<string | null>(null);
   const [homeStats, setHomeStats]                     = useState<HomeStats | null>(null);
 
   // ref used for programmatic smooth-scroll to centre after snap
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const carouselRef = useRef<any>(null);
+  const page2ScrollRef = useRef<any>(null);
+  const timerInputEditingRef = useRef(false);
   const pendingCarouselSettleRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const carouselFromStoreSyncRef = useRef(false);
 
@@ -424,6 +430,48 @@ export default function HomeScreen() {
       setChat((prev) => prev.visible ? { ...prev, visible: false } : prev);
     }
   }, [page]);
+
+  const scrollTimerAboveKeyboard = useCallback(() => {
+    requestAnimationFrame(() => {
+      page2ScrollRef.current?.scrollToEnd?.({ animated: true });
+      page2ScrollRef.current?.scrollTo?.({ y: 10_000, animated: true });
+    });
+  }, []);
+
+  const handleTimerInputFocus = useCallback(() => {
+    timerInputEditingRef.current = true;
+    setTimerInputEditing(true);
+    setTimeout(scrollTimerAboveKeyboard, 80);
+  }, [scrollTimerAboveKeyboard]);
+
+  const handleTimerInputBlur = useCallback(() => {
+    timerInputEditingRef.current = false;
+    setTimerInputEditing(false);
+  }, []);
+
+  useEffect(() => {
+    const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
+    const hideEvent = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
+    const showSub = Keyboard.addListener(showEvent, (event) => {
+      setKeyboardHeight(event.endCoordinates?.height ?? 320);
+      if (timerInputEditingRef.current) {
+        setTimeout(scrollTimerAboveKeyboard, 80);
+      }
+    });
+    const hideSub = Keyboard.addListener(hideEvent, () => {
+      setKeyboardHeight(0);
+    });
+    return () => {
+      showSub.remove();
+      hideSub.remove();
+    };
+  }, [scrollTimerAboveKeyboard]);
+
+  useEffect(() => {
+    if (!timerInputEditing) return;
+    const id = setTimeout(scrollTimerAboveKeyboard, 80);
+    return () => clearTimeout(id);
+  }, [keyboardHeight, scrollTimerAboveKeyboard, timerInputEditing]);
 
   // ── Staleness guard ─────────────────────────────────────────────
   // ── Data fetching ───────────────────────────────────────────────
@@ -646,7 +694,10 @@ export default function HomeScreen() {
   const page2Bg = isDark ? surfaces.modalInsetBg : DARK_BG;
 
   return (
-    <View style={[styles.root, { backgroundColor: page1Bg }]}>
+    <KeyboardAvoidingView
+      style={[styles.root, { backgroundColor: page1Bg }]}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+    >
       <AppBackground />
       <GestureDetector gesture={panGesture}>
         <Reanimated.View style={[styles.pageStack, animStyle]}>
@@ -779,6 +830,7 @@ export default function HomeScreen() {
             />
 
             <Reanimated.ScrollView
+              ref={page2ScrollRef}
               style={[styles.page2Scroll, { backgroundColor: 'transparent' }]}
               contentContainerStyle={styles.page2Content}
               showsVerticalScrollIndicator={false}
@@ -892,7 +944,12 @@ export default function HomeScreen() {
                     onChange={handleHomeTimerChange}
                     onDragStart={() => setPage2ScrollEnabled(false)}
                     onDragEnd={() => setPage2ScrollEnabled(true)}
+                    onInputFocus={handleTimerInputFocus}
+                    onInputBlur={handleTimerInputBlur}
                   />
+                  {timerInputEditing && (
+                    <View style={{ height: Math.max(120, keyboardHeight * 0.55) }} />
+                  )}
                 </>
               )}
 
@@ -900,18 +957,6 @@ export default function HomeScreen() {
 
             {/* Tab bar lives INSIDE the dark card — slides with it.
                 Home stays inline; Tasks + Stats navigate to the real pink screens. */}
-            <EmbeddedTabBar
-              active={activePage2Tab}
-              onPress={(tab) => {
-                if (tab === 'tasks') {
-                  router.push('/(app)/missions' as any);
-                } else if (tab === 'stats') {
-                  router.push('/(app)/stats' as any);
-                } else {
-                  setActivePage2Tab(tab);
-                }
-              }}
-            />
           </View>{/* /PAGE 2 */}
 
         </Reanimated.View>
@@ -933,7 +978,7 @@ export default function HomeScreen() {
         taskId={editTaskId}
         onClose={() => setEditTaskId(null)}
       />
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 

@@ -17,6 +17,10 @@ interface Props {
   value: TaskIconValue;
   onChange: (icon: TaskIconValue) => void;
   onDone: () => void;
+  accentColor?: string;
+  accentBg?: string;
+  accentBorder?: string;
+  accentText?: string;
 }
 
 function normalizeIcon(value: TaskIconValue): TaskIconValue {
@@ -24,7 +28,15 @@ function normalizeIcon(value: TaskIconValue): TaskIconValue {
   return DEFAULT_TASK_ICON;
 }
 
-export function TaskIconPickerContent({ value, onChange, onDone }: Props) {
+export function TaskIconPickerContent({
+  value,
+  onChange,
+  onDone,
+  accentColor,
+  accentBg,
+  accentBorder,
+  accentText,
+}: Props) {
   const { play } = useSound();
   const styles = useThemedStyles(createStyles);
   const display = normalizeIcon(value);
@@ -64,7 +76,12 @@ export function TaskIconPickerContent({ value, onChange, onDone }: Props) {
           return (
             <TouchableOpacity
               key={id}
-              style={[styles.cell, active && styles.cellActive]}
+              style={[
+                styles.cell,
+                active && styles.cellActive,
+                active && accentBg ? { backgroundColor: accentBg } : null,
+                active && accentBorder ? { borderColor: accentBorder } : null,
+              ]}
               onPress={() => select(preview)}
               activeOpacity={0.75}
             >
@@ -75,11 +92,13 @@ export function TaskIconPickerContent({ value, onChange, onDone }: Props) {
       </ScrollView>
 
       <TouchableOpacity
-        style={styles.doneBtn}
+        style={[styles.doneBtn, accentColor ? { backgroundColor: accentColor } : null]}
         onPress={onDone}
         activeOpacity={0.85}
       >
-        <Text style={styles.doneBtnText}>Done</Text>
+        <Text style={[styles.doneBtnText, accentText ? { color: accentText } : null]}>
+          Done
+        </Text>
       </TouchableOpacity>
     </View>
   );
