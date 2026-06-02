@@ -93,7 +93,6 @@ export function createMissionGridStyles({ colors, surfaces, screenBg }: AppTheme
       width: 38,
       height: 38,
       borderRadius: 12,
-      backgroundColor: surfaces.emojiCellBg,
       alignItems: 'center',
       justifyContent: 'center',
     },

@@ -27,9 +27,18 @@ interface Props {
   onChange: (v: number) => void;
   onDragStart?: () => void;
   onDragEnd?: () => void;
+  onInputFocus?: () => void;
+  onInputBlur?: () => void;
 }
 
-export function TimerGauge({ value, onChange, onDragStart, onDragEnd }: Props) {
+export function TimerGauge({
+  value,
+  onChange,
+  onDragStart,
+  onDragEnd,
+  onInputFocus,
+  onInputBlur,
+}: Props) {
   const [editing, setEditing] = useState(false);
   const [inputText, setInputText] = useState(String(value));
   const valueRef      = useRef(value);
@@ -40,6 +49,10 @@ export function TimerGauge({ value, onChange, onDragStart, onDragEnd }: Props) {
   onStartRef.current  = onDragStart;
   const onEndRef      = useRef(onDragEnd);
   onEndRef.current    = onDragEnd;
+  const onInputFocusRef = useRef(onInputFocus);
+  onInputFocusRef.current = onInputFocus;
+  const onInputBlurRef = useRef(onInputBlur);
+  onInputBlurRef.current = onInputBlur;
   const dragStart     = useRef({ x: 0, val: value });
 
   const pan = useRef(
@@ -88,11 +101,13 @@ export function TimerGauge({ value, onChange, onDragStart, onDragEnd }: Props) {
     if (next !== null) onChangeRef.current(next);
     else setInputText(String(valueRef.current));
     setEditing(false);
+    onInputBlurRef.current?.();
   };
 
   const beginEditing = () => {
     setInputText(String(valueRef.current));
     setEditing(true);
+    onInputFocusRef.current?.();
   };
 
   // ── Arc track ──────────────────────────────────────────────────
