@@ -35,6 +35,55 @@ FOCO 是一款以電子寵物為核心動力的專注 App。每次完成一段�
 
 > Source of truth 是 `supabase/functions/session-complete/index.ts`。前端的 `lib/sessionScoring.ts` 只用在 Edge Function 回傳舊格式或 `quality_score` 異常時的 fallback。
 
+### Dashboard / Stats tracking fields
+
+給 dashboard / Stats 開發者參考：Phase 2 tracking data 目前都存在 `sessions` row。讀取入口優先使用 `services/focoService.ts`，不要在 UI 裡重複手刻資料聚合。
+
+| 用途 | 欄位 / helper | 說明 |
+|------|---------------|------|
+| Session list | `getSessions(userId)` | 讀回 session list，已包含 Phase 2 tracking 欄位，可供 Stats / Phase 3 aggregate 使用。 |
+| Dashboard aggregate | `getFocusTrackingReadModel(userId, limit)` | 讀最近 N 筆 sessions 並回傳 aggregate，不直接改 UI。 |
+| Aggregate helper | `buildFocusTrackingReadModel(sessions)` | Pure helper，位於 `lib/focusTrackingReadModel.ts`，可重用於 dashboard / Stats。 |
+
+`sessions` tracking 欄位：
+
+| 欄位 | 型別 | 來源 | Dashboard 用途 |
+|------|------|------|----------------|
+| `planned_duration` | number seconds | Focus timer | 設定的專注長度；可做 duration bucket。 |
+| `actual_duration` | number seconds | Focus timer | 扣除 pause / left app 後的實際專注秒數。 |
+| `pause_count` | number | Focus timer | 手動暫停次數。 |
+| `pause_total_sec` | number seconds | Focus timer | 手動暫停累計秒數。 |
+| `left_app_count` | number | AppState tracking | Focus running 時離開 app 的次數。 |
+| `left_app_total_sec` | number seconds | AppState tracking | Focus running 時離開 app 的累計秒數。 |
+| `events` | JSON array | Focus timer / AppState | Raw timeline；event type 只允許 `pause`、`resume`、`left_app`、`returned`，每筆有 numeric `at` timestamp。 |
+| `completed` | boolean | Timer + Reflection | 本次是否達完成門檻；`completion_percent >= 90` 會覆蓋。 |
+| `early_stop` | boolean | Focus timer | 使用者提前結束且未達完成門檻。 |
+| `quality_score` | number 0-100 | `session-complete` | 單次 session 結果 UI 的主分數；不要當長期人格唯一依據。 |
+| `completion_percent` | number 0-100 \| null | Reflection | 使用者自評完成度。 |
+| `mood_score` | number 1-5 \| null | Reflection | 使用者自評心情。 |
+| `distraction_reasons` | text[] | Reflection | 分心原因 tag ids，可做最近 N 次排行。 |
+| `started_at` | ISO timestamp | Focus timer | 可做時段 / 節奏分析。 |
+| `ended_at` | ISO timestamp | `session-complete` | 排序、區間查詢、streak / calendar 用。 |
+
+`getFocusTrackingReadModel()` 目前回傳：
+
+| 欄位 | 說明 |
+|------|------|
+| `session_count` | 聚合的 session 數量。 |
+| `avg_completion_percent` | 平均完成度；缺 reflection 時用 `actual_duration / planned_duration` fallback。 |
+| `avg_quality_score` | 平均 `quality_score`。 |
+| `total_pause_sec` / `total_left_app_sec` | 最近 N 筆的中斷總秒數。 |
+| `total_pause_count` / `total_left_app_count` | 最近 N 筆的中斷次數。 |
+| `distraction_reason_stats` | `{ reason, count }[]`，依 count 排序。 |
+| `duration_buckets` | 依 `planned_duration` 分桶，包含 session count、平均完成度、平均中斷秒數、平均品質分。 |
+| `recommended_duration_min` | 目前先取完成度高、干擾低的 duration bucket；正式推薦文案留給後續 dashboard / Phase 3。 |
+
+注意：
+
+- Dashboard 可以顯示 aggregate / trend，但單次 session 畫面不要顯示 DISC label。
+- 不要顯示 raw XP 數字，除非是寵物 level-up progress bar 的 before -> after。
+- `focus_type_result` 是舊的單次分類 fallback；長期人格應由多筆 session aggregate 推導。
+
 ### Quality Score（0–100）
 
 Quality Score 先算本輪完成比例：
