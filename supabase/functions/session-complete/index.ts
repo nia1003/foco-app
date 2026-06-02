@@ -6,6 +6,11 @@
 
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import {
+  hasRequiredSessionFields,
+  isMissingOptionalSessionColumnError,
+  normalizeSessionRequest,
+} from './sessionContract.ts'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -107,19 +112,6 @@ function calcLevel(totalXP: number): number {
   return level
 }
 
-function isMissingReflectionColumnError(error: unknown): boolean {
-  const record = error as Record<string, unknown> | null
-  const code = typeof record?.code === 'string' ? record.code : ''
-  const text = [record?.message, record?.details, record?.hint]
-    .filter((value): value is string => typeof value === 'string')
-    .join(' ')
-
-  return (
-    code === 'PGRST204' ||
-    /distraction_reasons|completion_percent|mood_score|schema cache|column .* does not exist/i.test(text)
-  )
-}
-
 // ── 主函式 ───────────────────────────────────────────────────
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
@@ -127,11 +119,20 @@ serve(async (req) => {
   }
 
   try {
-    const body = await req.json()
+    const body = await req.json() as Record<string, unknown>
+    const request = normalizeSessionRequest(body)
+
+    if (!hasRequiredSessionFields(request)) {
+      return new Response(
+        JSON.stringify({ error: 'Missing required fields: user_id, pet_id, actual_duration, planned_duration' }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
+      )
+    }
+
     const {
       user_id,
       pet_id,
-      task_id          = null,
+      task_id,
       planned_duration,
       actual_duration,
       pause_count,
@@ -141,33 +142,13 @@ serve(async (req) => {
       completed,
       early_stop,
       started_at,
-      events           = [],
-      distraction_reasons = [],
-      completion_percent = null,
-      mood_score = null,
-    } = body
+      events,
+      distraction_reasons,
+      completion_percent,
+      mood_score,
+    } = request
 
     const ended_at = new Date().toISOString()
-    const normalizedTaskId =
-      typeof task_id === 'string' && task_id.trim().length > 0
-        ? task_id
-        : null
-    const normalizedCompletionPercent =
-      typeof completion_percent === 'number'
-        ? Math.max(0, Math.min(100, Math.round(completion_percent)))
-        : null
-    const effectiveCompleted =
-      normalizedCompletionPercent !== null
-        ? normalizedCompletionPercent >= 90
-        : completed
-
-
-    if (!user_id || !pet_id || actual_duration == null || planned_duration == null) {
-      return new Response(
-        JSON.stringify({ error: 'Missing required fields: user_id, pet_id, actual_duration, planned_duration' }),
-        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
-      )
-    }
 
     const supabase = createClient(
       Deno.env.get('SUPABASE_URL')!,
@@ -194,15 +175,15 @@ serve(async (req) => {
     const qualityScore = calcQualityScore({
       actualDuration:  actual_duration,
       plannedDuration: planned_duration,
-      completionPercent: normalizedCompletionPercent,
-      completed:        effectiveCompleted,
+      completionPercent: completion_percent,
+      completed:        completed,
       earlyStop:       early_stop,
       pauseCount:      pause_count,
       leftAppCount:    left_app_count,
       leftAppTotalSec: left_app_total_sec,
     })
 
-    const focusType = calcFocusType(effectiveCompleted, pause_count, left_app_count, qualityScore)
+    const focusType = calcFocusType(completed, pause_count, left_app_count, qualityScore)
 
     const xpGained = calcXP({
       actualDuration: actual_duration,
@@ -213,14 +194,14 @@ serve(async (req) => {
     // ── 2. 寫入 sessions ─────────────────────────────────────
     const sessionInsert = {
       user_id,
-      task_id: normalizedTaskId,
+      task_id,
       planned_duration,
       actual_duration,
       pause_count,
       pause_total_sec,
       left_app_count,
       left_app_total_sec,
-      completed: effectiveCompleted,
+      completed,
       early_stop,
       focus_type_result: focusType,
       xp_earned:         xpGained,
@@ -229,7 +210,7 @@ serve(async (req) => {
       ended_at,
       events,
       distraction_reasons,
-      completion_percent: normalizedCompletionPercent,
+      completion_percent,
       mood_score,
     }
 
@@ -239,11 +220,12 @@ serve(async (req) => {
       .select('id')
       .single()
 
-    if (sessionError && isMissingReflectionColumnError(sessionError)) {
+    if (sessionError && isMissingOptionalSessionColumnError(sessionError)) {
       const fallbackInsert = { ...sessionInsert }
       delete (fallbackInsert as Record<string, unknown>).distraction_reasons
       delete (fallbackInsert as Record<string, unknown>).completion_percent
       delete (fallbackInsert as Record<string, unknown>).mood_score
+      delete (fallbackInsert as Record<string, unknown>).events
       const fallback = await supabase
         .from('sessions')
         .insert(fallbackInsert)
@@ -272,11 +254,11 @@ serve(async (req) => {
     if (petUpdateError) throw petUpdateError
 
     // ── 5. 完成任務標記 done ─────────────────────────────────
-    if (normalizedTaskId && effectiveCompleted) {
+    if (task_id && completed) {
       await supabase
         .from('tasks')
         .update({ status: 'done' })
-        .eq('id', normalizedTaskId)
+        .eq('id', task_id)
     }
 
     // ── 6. 下一級 XP 門檻 ────────────────────────────────────

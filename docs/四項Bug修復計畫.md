@@ -24,7 +24,7 @@
 | Bug 1 - Auth / Profile 流程錯誤 | 登入、註冊、設定 profile 時會跳出 bug | 使用者可完成登入 / 註冊 / profile 設定；無效帳密或缺少必填欄位時顯示可理解錯誤，且不造成卡死或錯誤 route | 流程中跳出錯誤；實際錯誤文字與觸發點需在 Phase 1 以 console / Supabase response 補齊 | 1. 冷啟 app，使用既有帳號登入。2. 登出後建立新帳號。3. 完成 profile setup。4. 關閉並重開 app，驗證既有 session restore。5. 分別輸入錯誤密碼與缺少必填欄位確認錯誤狀態 | iOS / Android / Expo Go 皆需跑；Phase 0 尚未取得真機截圖 | Phase 0 未取得 runtime log；Phase 1 需保存 sanitized auth / profile error |
 | Bug 2 - 專注追蹤數據不足 | 目前 session 只追蹤 `pause`、`left app` | 能追蹤更完整且可分析的專注事件或統計資料，且新增資料可被 session-complete、Stats、dashboard read-model 或後續 Phase 3 分類讀取 | 可用資料過少，後續洞察與分類不夠可靠 | 1. 建立任務並開始 Focus。2. 暫停 / 繼續至少 2 次。3. 將 app background 再 foreground。4. 完成本次 session 並送出 Reflection。5. 檢查送往 `session-complete` 的 payload 與 session row 是否只有 pause / left app 類資料 | iOS / Android 需分別確認 background / foreground tracking；Phase 0 僅完成 source-of-truth 初查 | 已知 source of truth：`app/(app)/focus.tsx` -> `types/SessionPayload` -> `supabase/functions/session-complete/index.ts`；Phase 2 補 payload / DB evidence |
 | Bug 3 - 輸入時鍵盤遮住頁面區塊 | 使用者輸入時，鍵盤會擋住表單或按鈕 | 鍵盤彈出時頁面應往上推，仍能看到正在輸入的欄位與主要操作 | 畫面區塊被鍵盤遮住 | 1. 在 login email / password 欄位叫出鍵盤。2. 在 signup email / password 欄位叫出鍵盤。3. 在 profile setup 表單叫出鍵盤。4. 在 Home 任務輸入欄叫出鍵盤。5. 在 Reflection 文字輸入欄叫出鍵盤。6. 驗證主要 CTA 未被鍵盤遮住且可點擊 | iOS / Android 鍵盤行為需分開驗證；Phase 0 尚未跑 simulator / 真機 | Phase 0 文件化重現範圍；Phase 4 需補 before / after 截圖或 manual smoke 結果 |
-| Bug 4 - 分類邏輯不穩或不夠準 | session 分類結果需要優化 | 分類可參考最近 3 到 5 次專注平均，降低單次 session 波動；單次 session 結果仍以 `quality_score` 驅動 | 目前分類可能過度依賴單次資料 | 1. 準備同一使用者最近多筆 session。2. 建立一筆異常高或異常低品質 session。3. 進入 Analysis / Stats。4. 檢查分類是否因單次異常完全翻轉。5. 確認單次 session 畫面不顯示 DISC label | Stats / Analysis 相關流程；Phase 0 僅完成 source-of-truth 初查 | 已知相關入口：`app/(app)/analysis.tsx`、`app/(app)/stats.tsx`、`services/focoService.ts` 的 session 讀取；Phase 3 補公式 evidence |
+| Bug 4 - 分類邏輯不穩或不夠準 | session 分類結果需要優化 | 長期專注人格改由最近 5 到 8 次 session 與長期 baseline 的 aggregate signals 推導；單次 session 結果仍以 `quality_score` 驅動 | 目前分類可能過度依賴單次資料與單次 `focus_type_result` | 1. 準備同一使用者最近多筆 session。2. 建立一筆異常高或異常低品質 session。3. 進入 Analysis / Stats。4. 檢查分類是否因單次異常完全翻轉。5. 確認單次 session 畫面不顯示 DISC label | Stats / Analysis 相關流程；Phase 0 僅完成 source-of-truth 初查 | 已知相關入口：`app/(app)/analysis.tsx`、`app/(app)/stats.tsx`、`services/focoService.ts` 的 session 讀取；Phase 3 補公式 evidence |
 
 ## 成功標準
 
@@ -277,6 +277,14 @@ Phase 2C 結果（2026-06-02）：
 - `pause`、`left app` 既有資料不被破壞。
 - 後端對缺少新欄位的舊 client 有合理 fallback。
 
+Phase 2D 結果（2026-06-02）：
+
+- 新增 `supabase/functions/session-complete/sessionContract.ts`，把 `session-complete` request normalize 抽成可測 helper。
+- 舊 client 若缺少 Phase 2 tracking 欄位，後端會 fallback 到安全預設值：`pause_count = 0`、`pause_total_sec = 0`、`left_app_count = 0`、`left_app_total_sec = 0`、`events = []`、reflection 欄位為 `[]` / `null`。
+- 後端會正規化 `task_id` 空字串為 `null`、clamp `completion_percent` / `mood_score`、過濾非法 `events`，並讓 `completion_percent >= 90` 覆蓋 `completed`。
+- `session-complete` insert 使用 normalized request；optional tracking 欄位 schema cache error 時會移除 `distraction_reasons`、`completion_percent`、`mood_score`、`events` 後 fallback insert，保留舊 schema 相容性。
+- 新增 `__tests__/session-complete-contract.test.ts`，覆蓋舊 client fallback、Phase 2 payload normalize、required field validation、optional schema fallback 判斷。
+
 ### Phase 2E - Dashboard / read-model readiness
 
 目的：
@@ -304,46 +312,160 @@ Phase 2C 結果（2026-06-02）：
 - Phase 2E 完成後，新增或確認後的資料能被 Stats aggregate、dashboard read-model 或後續 Phase 3 分類邏輯讀取。
 - Phase 3 才調整 scoring / classification，Phase 2 不直接改使用者可見分數。
 
-## Phase 3 - 分類邏輯優化
+## Phase 3 - 專注人格分類優化
 
 目的：
 
-- 優化 session / 使用者狀態分類邏輯，參考最近幾次專注平均，降低單次 session 的偶然波動。
+- 將 Stats 上的長期專注人格從「多筆單次 `focus_type_result` 計數」改成「多維 session aggregate 推導」。
+- 納入 completion、quality、interruptions、reflection、task context、time pattern 等資料，降低單次 session 波動。
+- 讓人格描述更具體：不只顯示 DISC label，還要能說明「為什麼是這型」、「優勢」、「風險」與「下一步建議」。
 
-假設：
+Source of truth 初判：
 
-- 單次 session 的 quality、distraction、completion、pause / left app 不應直接決定長期分類。
-- DISC 類型仍只應出現在 Stats aggregate，不回到單次 session 結果頁。
-- 分心類型人格屬於 Phase 3 或後續分類優化，不放進 Phase 2 data pipeline；Phase 2 只提供它需要的 tracking inputs。
+- 單次 session 儲存與 XP / `quality_score` 仍由 `supabase/functions/session-complete/index.ts` 管理。
+- 目前 `calcFocusType()` 只看 `completed`、`pause_count`、`left_app_count`、`quality_score`，只能算單次 session style，不足以代表長期人格。
+- 目前 Stats 的 `buildDiscData()` 只統計歷史 `focus_type_result` 比例；Phase 3 應改由 aggregate helper 產生 radar score 與 dominant personality。
+- `app/(app)/analysis.tsx` 仍維持 quality-score-based，不新增單次 DISC label。
+
+分類資料模型：
+
+| 類別 | 欄位 / signal | 用途 |
+| --- | --- | --- |
+| 完成可靠度 | `completed`、`early_stop`、`completion_percent`、`actual_duration / planned_duration` | 判斷是否能穩定收尾，避免只看 timer 是否跑完 |
+| 專注連續性 | `pause_count`、`pause_total_sec`、`left_app_count`、`left_app_total_sec`、`events` | 區分短暫調整、長時間離開 app、頻繁切換 |
+| 品質趨勢 | `quality_score` 平均、最近趨勢、變異程度 | 區分長期穩定高品質與單次高分 |
+| 自評與狀態 | `mood_score`、`completion_percent`、自評和客觀完成比例落差 | 找出高完成但低自評、低完成但高自信等模式 |
+| 分心模式 | `distraction_reasons` 頻率與多樣性 | 做「分心模式」說明，不直接把單次 tag 當人格 |
+| 任務脈絡 | task category、task title group、planned duration bucket | 區分不同任務類型下的專注表現 |
+| 時間節奏 | `started_at` time-of-day、週間 / 週末、session 間隔 | 判斷固定節奏、最佳時段與波動性 |
+
+分類窗口：
+
+- Recent window：最近 5 到 8 次 session，用於目前主導人格與趨勢。
+- Baseline window：最近 20 到 30 次 session；資料不足時退回全部歷史 session，用於 radar 分布與長期穩定度。
+- Minimum confidence：少於 3 次 session 時只顯示「初步觀察」，不給強人格結論。
+- Outlier guard：單次 session 的權重不得讓 dominant personality 直接翻轉；除非 recent window 中至少 2 到 3 次都呈現同方向變化。
+
+人格輸出建議：
+
+| DB key | 使用者可見名稱 | 判斷重點 | 描述方向 |
+| --- | --- | --- | --- |
+| `conscientiousness` | 深度精準型 | 高 `quality_score`、高完成度、低中斷、低自評落差 | 重視品質與準備，適合深度工作；風險是過度追求完美或啟動較慢 |
+| `dominance` | 目標推進型 | 完成率高、實際 / 計畫比例高、中斷後恢復快 | 以結果為導向，能快速推進；風險是過度硬撐、忽略休息 |
+| `steadiness` | 節奏穩定型 | 時段固定、duration variance 低、品質波動小、長期規律 | 靠 routine 累積成果；風險是面對突發變更時彈性較低 |
+| `influence` | 靈感探索型 | 任務 / 時段變化大、分心 tag 多樣、仍能完成或回收成果 | 擅長探索與連結想法；風險是容易被外部刺激拉走，需要明確 session anchor |
+
+輸出結構：
+
+- `dominantType`：目前主導人格。
+- `confidence`：`low` / `medium` / `high`，由 session 數、資料完整度、分數差距決定。
+- `typeScores`：四型 0 到 100 分，用於 Stats radar；不再直接等於歷史 label 計數。
+- `reasonChips`：例如「最近 6 次完成率 83%」、「中斷總時長偏低」、「最佳時段集中在早上」。
+- `riskSignals`：例如「長時間離開 app 偏高」、「completion 自評與客觀完成比例落差大」。
+- `recommendation`：一段短建議，例如推薦 session 長度、適合時段、分心前置處理。
+
+非目標與限制：
+
+- 不改 XP 公式；XP values 仍由後端管理。
+- 不讓單次 Analysis / Reward 顯示 DISC label。
+- 不把「分心原因」直接命名成負面人格；它只能作為 risk / context signal。
+- 不要求 Phase 3 一次新增 dashboard read-model table；若 sessions 查詢已足夠，先用 helper 聚合。
+
+### Phase 3A - 分類模型契約與 helper
+
+目的：
+
+- 建立可測試的專注人格 aggregate helper，先脫離 UI 實作公式。
 
 可能目標檔案：
 
-- 分類 / analysis helper。
-- Stats aggregate 計算。
-- Analysis card 資料組裝處。
-- `services/focoService.ts`
-- 相關測試檔。
+- `lib/focusPersonality.ts` 或 `lib/focusClassification.ts`
+- `types/index.ts`
+- 相關 helper test
 
 流程：
 
-1. 找出目前分類公式與 source of truth。
-2. 定義最近 N 次 session 的窗口，初步建議 N = 3 到 5，實作前用資料可得性決定。
-3. 將分類輸入拆成：
-   - 單次 session 結果：只影響本次 Analysis / Reward。
-   - 最近 session 平均：影響 Stats aggregate 或趨勢分類。
-4. 評估分心類型人格是否應由 interruption metrics、reflection tags、completion trend 等 aggregate data 推導。
-5. 補分類 helper 的 unit test：
-   - 單次異常值不應完全翻轉分類。
-   - 最近 session 平均有明顯趨勢時，分類應跟著變化。
-   - session 數不足時有 fallback。
+1. 定義 `FocusPersonalityInput`、`FocusPersonalityResult`、`FocusPersonalityTypeScore`。
+2. 將 recent window、baseline window、minimum confidence、outlier guard 寫成純函式。
+3. 設計每個人格的 score rule，至少納入完成可靠度、專注連續性、品質趨勢與自評狀態。
+4. 分心 tag、任務脈絡、時間節奏先作為 `reasonChips` / `riskSignals`，避免樣本數不足時過度主導分類。
 
 驗收項目：
 
-- 分類邏輯可用最近幾次專注平均。
-- 新使用者或 session 數不足時不會 crash，也不顯示誤導性結論。
-- 單次 session 畫面仍不顯示 DISC type label。
-- 分心類型人格若納入，必須使用 aggregate data，不依賴單次 session 波動。
-- Stats aggregate 的分類結果有測試覆蓋。
+- helper 可在沒有 React / Supabase 的情況下單元測試。
+- 少於 3 筆 session 時回傳 low confidence 與初步觀察。
+- 單次極端 session 不會直接翻轉 dominant personality。
+
+### Phase 3B - Stats aggregate 接線
+
+目的：
+
+- 讓 Stats 用 Phase 3A helper 的 aggregate result，而不是只統計 `focus_type_result`。
+
+可能目標檔案：
+
+- `app/(app)/stats.tsx`
+- `services/focoService.ts`
+- `types/index.ts`
+
+流程：
+
+1. 擴充 session select / `SessionRecord`，補足 `planned_duration`、`pause_total_sec`、`left_app_total_sec`、`completion_percent`、`mood_score`、`distraction_reasons`、`events`、`started_at`、task category。
+2. 將 `buildDiscData()` 改成使用 helper 的 `typeScores`。
+3. 將 `getDominantType()` 改成讀 helper 的 `dominantType` 與 `confidence`。
+4. 保留舊 `focus_type_result` 作為 backward-compatible fallback，但不再作為主分類依據。
+
+驗收項目：
+
+- Stats radar 與 dominant card 來自同一個 aggregate result。
+- 舊資料缺少 optional 欄位時仍可顯示 fallback。
+- Analysis / Reward 單次頁面行為不變。
+
+### Phase 3C - 人格描述與建議文案
+
+目的：
+
+- 將「DISC 名稱」升級成使用者能理解的專注人格摘要。
+
+可能目標檔案：
+
+- `app/(app)/stats.tsx`
+- `app/(app)/disc-detail.tsx`
+- 人格文案 config / constants
+
+流程：
+
+1. 更新四型名稱、tagline、description、strengths、watchout。
+2. dominant card 顯示主導人格、confidence、reason chips，不只顯示百分比。
+3. detail 頁說明改成「FOCO 依多次 session 的完成可靠度、專注連續性、反思資料與節奏推導」，不再寫成每次 session 後直接判斷人格。
+4. 建議文案需避開原始 XP、單次 DISC、過度診斷式語氣。
+
+驗收項目：
+
+- 使用者能從 Stats 看懂自己為什麼被歸到該型。
+- 四型描述比目前 DISC label 更具體，且不把 `influence` 寫成單純分心或失敗。
+- 文案符合繁體中文語氣。
+
+### Phase 3D - 測試與回歸驗證
+
+目的：
+
+- 防止分類再次變成單次 session 決定，並確保舊資料與新資料都能顯示。
+
+測試案例：
+
+- 最近 1 筆異常高 / 低品質 session 不應完全翻轉人格。
+- 最近 5 到 8 筆出現明顯趨勢時，dominant personality 可合理改變。
+- 少於 3 筆 session 時顯示 low confidence，不顯示誤導性結論。
+- optional 欄位缺失時仍能 fallback。
+- `distraction_reasons` 只影響 risk / reason，不單獨決定人格。
+- Stats aggregate 可產生 stable `typeScores`，四型分數在 0 到 100 範圍內。
+
+手動驗收：
+
+- Stats 頁顯示 aggregate 專注人格、reason chips、radar。
+- `disc-detail` 文案與 Stats 主導人格一致。
+- Analysis / Reward 單次 session 頁仍不顯示 DISC type label。
 
 ## Phase 4 - 鍵盤遮擋輸入區塊
 
@@ -446,9 +568,12 @@ Manual smoke test 視 bug 範圍選跑：
 | Phase 2A - 指標定義與資料契約 | 完成 | 已拆分 Phase 2A-2E；本階段只定義 tracking contract，不改 scoring / XP / UI |
 | Phase 2B - 儲存設計與 migration | 完成 | 已確認 sessions 欄位足夠；新增 tracking storage migration、events jsonb validation；暫不新增 session_events table |
 | Phase 2C - 前端 instrumentation | 完成 | 已補 Focus tracking contract helper、Reflection tracking submit 與 focused tests |
-| Phase 2D - 後端 ingestion 與 contract test | 未開始 | 確認 session-complete normalize、保存與舊 client fallback |
+| Phase 2D - 後端 ingestion 與 contract test | 完成 | 已補 session-complete request normalize、舊 client fallback 與 backend contract tests |
 | Phase 2E - Dashboard / read-model readiness | 未開始 | 讓 Stats / dashboard 可讀取 tracking data，不要求先做 UI |
-| Phase 3 - 分類邏輯優化 | 未開始 | 參考最近 3 到 5 次專注平均 |
+| Phase 3A - 分類模型契約與 helper | 未開始 | 定義 aggregate 專注人格模型、confidence 與 outlier guard |
+| Phase 3B - Stats aggregate 接線 | 未開始 | Stats 改用 helper 的 `typeScores` / `dominantType`，保留舊資料 fallback |
+| Phase 3C - 人格描述與建議文案 | 未開始 | 補清楚四型中文名稱、reason chips、risk signals 與建議 |
+| Phase 3D - 測試與回歸驗證 | 未開始 | 覆蓋單次異常、趨勢改變、資料不足與 optional 欄位缺失 |
 | Phase 4 - 鍵盤遮擋輸入區塊 | 未開始 | 需 iOS / Android manual smoke |
 | Phase 6 - 整體回歸測試 | 未開始 | 待補 |
 | Phase 7 - 文件、開發日誌與交付檢查 | 未開始 | 待補 |
