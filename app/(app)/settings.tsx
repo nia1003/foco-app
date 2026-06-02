@@ -21,38 +21,51 @@ import {
   createSettingsStyles,
   type SettingsStyles,
 } from '@/styles/settingsScreen.styles';
-import {
-  APP_STYLE_OPTIONS,
-  usePreferencesStore,
-} from '@/stores/preferencesStore';
+import { usePreferencesStore } from '@/stores/preferencesStore';
 import { useAuthStore } from '@/stores/authStore';
 import { usePetStore } from '@/stores/petStore';
 import { audioService } from '@/services/audioService';
+import {
+  getLeaderboardSettings,
+  updateLeaderboardSettings,
+} from '@/services/focoService';
 
 export default function SettingsScreen() {
   const router = useRouter();
   const { screenBg, colors } = useAppTheme();
   const styles = useThemedStyles(createSettingsStyles);
-  const { logout, userEmail, userName, updateProfile } = useAuthStore();
+  const { logout, userEmail, userName, userId, updateProfile } = useAuthStore();
   const { reset: resetPets } = usePetStore();
   const { play, playToggle } = useSound();
 
   const soundEnabled = usePreferencesStore((s) => s.soundEnabled);
   const darkMode = usePreferencesStore((s) => s.darkMode);
-  const appStyleId = usePreferencesStore((s) => s.appStyleId);
   const avatarUri = usePreferencesStore((s) => s.avatarUri);
   const setSoundEnabled = usePreferencesStore((s) => s.setSoundEnabled);
   const setDarkMode = usePreferencesStore((s) => s.setDarkMode);
-  const setAppStyleId = usePreferencesStore((s) => s.setAppStyleId);
   const setAvatarUri = usePreferencesStore((s) => s.setAvatarUri);
 
   const [nameDraft, setNameDraft] = useState(userName ?? '');
   const [savingName, setSavingName] = useState(false);
   const [notifEnabled, setNotifEnabled] = useState(true);
+  const [lbAnonymous, setLbAnonymous] = useState(false);
+  const [lbLoading, setLbLoading] = useState(false);
+  const [lbSaving, setLbSaving] = useState(false);
 
   useEffect(() => {
     setNameDraft(userName ?? userEmail?.split('@')[0] ?? '');
   }, [userName, userEmail]);
+
+  useEffect(() => {
+    if (!userId) return;
+    setLbLoading(true);
+    getLeaderboardSettings(userId)
+      .then((s) => {
+        setLbAnonymous(s.anonymous);
+      })
+      .catch(() => {})
+      .finally(() => setLbLoading(false));
+  }, [userId]);
 
   const displayName = userName ?? userEmail?.split('@')[0] ?? '—';
   const initial = displayName[0]?.toUpperCase() ?? '?';
@@ -68,6 +81,22 @@ export default function SettingsScreen() {
     setSavingName(false);
     if (error) Alert.alert('更新失敗', error);
     else play('tap');
+  };
+
+  const handleSaveLeaderboard = async () => {
+    if (!userId) return;
+    setLbSaving(true);
+    try {
+      await updateLeaderboardSettings(userId, {
+        anonymous: lbAnonymous,
+      });
+      play('tap');
+      Alert.alert('已儲存', '排行榜設定已更新');
+    } catch {
+      Alert.alert('儲存失敗', '請稍後再試');
+    } finally {
+      setLbSaving(false);
+    }
   };
 
   const handlePickAvatar = async () => {
@@ -154,36 +183,33 @@ export default function SettingsScreen() {
           </FrostCard>
         </Section>
 
-        <Section label="APP 樣式" styles={styles}>
+        <Section label="排行榜" styles={styles}>
           <FrostCard radius={20} padded={false}>
-            <View style={styles.styleRow}>
-              {APP_STYLE_OPTIONS.map((opt) => {
-                const active = appStyleId === opt.id;
-                return (
-                  <TouchableOpacity
-                    key={opt.id}
-                    style={[styles.styleChip, active && styles.styleChipActive]}
-                    onPress={() => {
-                      play('tap');
-                      void setAppStyleId(opt.id);
-                    }}
-                    activeOpacity={0.8}
-                  >
-                    <View
-                      style={[styles.swatch, { backgroundColor: opt.swatch }]}
-                    />
-                    <Text
-                      style={[
-                        styles.styleLabel,
-                        active && styles.styleLabelActive,
-                      ]}
-                    >
-                      {opt.label}
-                    </Text>
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
+            <Text style={[styles.rowSub, styles.leaderboardIntro]}>
+              本期有完成專注紀錄即會出現在 Stats 排行榜（依專注時間排序）。
+            </Text>
+            <View style={styles.divider} />
+            <ToggleRow
+              styles={styles}
+              label="匿名上榜"
+              sub="開啟後顯示為「使用者 No.名次」，不顯示你的名稱"
+              value={lbAnonymous}
+              disabled={lbLoading}
+              onChange={(v) => {
+                playToggle(v);
+                setLbAnonymous(v);
+              }}
+            />
+            <View style={styles.divider} />
+            <TouchableOpacity
+              style={[styles.saveBtn, styles.saveBtnInCard, (lbSaving || lbLoading) && styles.saveBtnDisabled]}
+              onPress={handleSaveLeaderboard}
+              disabled={lbSaving || lbLoading || !userId}
+            >
+              <Text style={styles.saveBtnText}>
+                {lbSaving ? '儲存中…' : '儲存'}
+              </Text>
+            </TouchableOpacity>
           </FrostCard>
         </Section>
 
@@ -272,12 +298,14 @@ function ToggleRow({
   sub,
   value,
   onChange,
+  disabled,
 }: {
   styles: SettingsStyles;
   label: string;
   sub: string;
   value: boolean;
   onChange: (v: boolean) => void;
+  disabled?: boolean;
 }) {
   const { colors, surfaces } = useAppTheme();
   return (
@@ -289,6 +317,7 @@ function ToggleRow({
       <Switch
         value={value}
         onValueChange={onChange}
+        disabled={disabled}
         trackColor={{ true: colors.pinkHot, false: surfaces.chartTrack }}
         thumbColor="#fff"
       />

@@ -41,15 +41,28 @@ export const useAuthStore = create<AuthState>((set) => ({
 
       // 監聽後續的登入 / 登出事件
       authStateSubscription?.unsubscribe();
-      const { data } = supabase.auth.onAuthStateChange((_event, session) => {
-        set({
-          isAuthenticated: !!session,
-          userId: session?.user.id ?? null,
-          userEmail: session?.user.email ?? null,
-          userName: (session?.user.user_metadata?.name as string) ?? null,
-        });
-        // Clear pet cache on logout so a new user never sees the previous user's pets
-        if (!session) usePetStore.getState().reset();
+      const { data } = supabase.auth.onAuthStateChange((event, session) => {
+        // When the SDK can't refresh the token it emits TOKEN_REFRESHED or SIGNED_OUT with no session.
+        // Clear the stale AsyncStorage entry so the error doesn't repeat on restart.
+        if (!session && (event === 'SIGNED_OUT' || event === 'TOKEN_REFRESHED')) {
+          clearLocalSupabaseSession().catch(() => {});
+        }
+
+        if (session) {
+          // Any event with a valid session → user is authenticated, update profile fields
+          set({
+            isAuthenticated: true,
+            userId: session.user.id,
+            userEmail: session.user.email ?? null,
+            userName: (session.user.user_metadata?.name as string) ?? null,
+          });
+        } else if (event === 'SIGNED_OUT' || event === 'TOKEN_REFRESHED') {
+          // Only clear auth for definitive logout/refresh-failure events.
+          // INITIAL_SESSION or USER_UPDATED with a null session are transient — ignore them
+          // to prevent the login flash caused by a brief null-session event after sign-in.
+          set({ isAuthenticated: false, userId: null, userEmail: null, userName: null });
+          usePetStore.getState().reset();
+        }
       });
       authStateSubscription = data.subscription;
     } catch (error) {

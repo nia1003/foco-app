@@ -14,6 +14,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Edit3 } from 'lucide-react-native';
 import { TaskIcon } from '@/components/tasks/TaskIcon';
 import { TaskIconPickerContent } from '@/components/tasks/TaskIconPickerContent';
+import { DEFAULT_TASK_ICON_ID } from '@/constants/taskIcons';
 import { DEFAULT_TASK_ICON, type TaskIconValue } from '@/lib/taskIcon';
 import { useSound } from '@/components/SoundProvider';
 import { useAppTheme } from '@/hooks/useAppTheme';
@@ -119,8 +120,8 @@ export default function MissionTaskScreen() {
   ): FocusQuickSetupValue => ({
     taskMode: 'none',
     selectedTaskId: null,
-    newIconType: 'emoji',
-    newIcon: '??',
+    newIconType: 'svg',
+    newIcon: DEFAULT_TASK_ICON_ID,
     newTitle: '',
     newMemo: '',
     selectedPetId: activePet?.id ?? modalPets[0]?.id ?? null,

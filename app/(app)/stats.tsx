@@ -16,11 +16,13 @@ import Svg, {
   Text as SvgText,
 } from 'react-native-svg';
 import { useRouter } from 'expo-router';
-// AppBackground and FrostCard replaced with flat #EFE8E0 / #E6E6E6 styling
+// DotBackground and FrostCard replaced with flat #EFE8E0 / #E6E6E6 styling
 import { FocoBar } from '@/components/layout/FocoBar';
+import { DotBackground } from '@/components/ui/DotBackground';
 import { Colors } from '@/constants/theme';
 import { useAuthStore } from '@/stores/authStore';
 import { FocusCalendar } from '@/components/FocusCalendar';
+import { LeaderboardCard } from '@/components/stats/LeaderboardCard';
 import { getSessions, getCalendarData, getTasks } from '@/services/focoService';
 import { mockSessions, getMockCalendarData, mockTasks } from '@/data/mockData';
 import { usePetStore } from '@/stores/petStore';
@@ -364,7 +366,7 @@ function resolveSessionTaskLabel(
 ): string {
   if (s.task_id) {
     const t = taskMap.get(s.task_id);
-    if (t) return t.emoji ? `${t.emoji} ${t.title}` : t.title;
+    if (t) return t.title;
   }
   const tasksData = s.tasks;
   if (Array.isArray(tasksData) && tasksData[0]?.title)
@@ -835,6 +837,7 @@ export default function StatsScreen() {
   if (loading) {
     return (
       <View style={styles.root}>
+        <DotBackground />
         <FocoBar avatar={settingsAvatar} avatarUri={avatarUri} />
       </View>
     );
@@ -842,6 +845,7 @@ export default function StatsScreen() {
 
   return (
     <View style={styles.root}>
+      <DotBackground />
       <FocoBar avatar={settingsAvatar} avatarUri={avatarUri} />
 
       <ScrollView
@@ -869,6 +873,8 @@ export default function StatsScreen() {
             </View>
           ))}
         </View>
+
+        <LeaderboardCard currentUserId={userId} useMock={!userId} />
 
         {/* ── Focus History (Daily / Weekly / Monthly) ─── */}
         <View style={styles.section}>
