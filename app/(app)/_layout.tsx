@@ -14,7 +14,7 @@ export default function AppLayout() {
     >
       {/* Tab 頁面 */}
       <Tabs.Screen name="home"     options={{ title: 'Home' }} />
-      <Tabs.Screen name="missions" options={{ title: 'Missions' }} />
+      <Tabs.Screen name="missions/index" options={{ title: 'Missions' }} />
       <Tabs.Screen name="stats"    options={{ title: 'Stats' }} />
 
       {/* 不顯示在 tab bar 的頁面 */}

@@ -1,10 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Alert,
-<<<<<<< HEAD
-=======
   Keyboard,
->>>>>>> 689aea129bbfcd9f0a792a04143c36cd2047b79c
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -500,24 +497,10 @@ export function AddTaskModal({
 
   return (
     <Modal visible transparent animationType="slide" onRequestClose={handleClose}>
-<<<<<<< HEAD
-      <Pressable style={styles.backdrop} onPress={handleClose}>
-        <KeyboardAvoidingView
-          style={styles.keyboardAvoider}
-          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-          keyboardVerticalOffset={0}
-        >
-        <Pressable style={styles.sheet} onPress={(e) => e.stopPropagation()}>
-          <ScrollView
-            showsVerticalScrollIndicator={false}
-            keyboardShouldPersistTaps="handled"
-            keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
-            nestedScrollEnabled
-          >
-=======
       <KeyboardAvoidingView
         style={styles.keyboardView}
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        keyboardVerticalOffset={0}
       >
         <Pressable style={styles.backdrop} onPress={handleClose}>
           <Pressable style={styles.sheet} onPress={(e) => e.stopPropagation()}>
@@ -525,9 +508,9 @@ export function AddTaskModal({
               ref={scrollRef}
               showsVerticalScrollIndicator={false}
               keyboardShouldPersistTaps="handled"
+              keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
               nestedScrollEnabled
             >
->>>>>>> 689aea129bbfcd9f0a792a04143c36cd2047b79c
             {iconPickerOpen ? (
               <>
                 <TouchableOpacity
@@ -680,12 +663,7 @@ export function AddTaskModal({
             </ScrollView>
           </Pressable>
         </Pressable>
-<<<<<<< HEAD
-        </KeyboardAvoidingView>
-      </Pressable>
-=======
       </KeyboardAvoidingView>
->>>>>>> 689aea129bbfcd9f0a792a04143c36cd2047b79c
     </Modal>
   );
 }
@@ -698,11 +676,6 @@ function createStyles({ colors, surfaces, isDark }: AppTheme) {
   backdrop: {
     flex: 1,
     backgroundColor: surfaces.modalBackdrop,
-    justifyContent: 'flex-end',
-  },
-  keyboardAvoider: {
-    flex: 1,
-    width: '100%',
     justifyContent: 'flex-end',
   },
   sheet: {
