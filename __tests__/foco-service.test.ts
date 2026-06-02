@@ -1,6 +1,6 @@
-import { completeSession } from '@/services/focoService';
+import { completeSession, getFocusTrackingReadModel } from '@/services/focoService';
 import type { SessionPayload } from '@/types';
-import { getCurrentSession } from '@/lib/supabase';
+import { getCurrentSession, supabase } from '@/lib/supabase';
 
 jest.mock('@/lib/supabase', () => ({
   clearLocalSupabaseSession: jest.fn(() => Promise.resolve()),
@@ -99,5 +99,43 @@ describe('completeSession', () => {
     } as Response);
 
     await expect(completeSession(payload)).rejects.toThrow('reward data was invalid');
+  });
+
+  it('reads Phase 2 tracking fields for dashboard aggregation', async () => {
+    const limit = jest.fn(() => Promise.resolve({
+      data: [
+        {
+          id: 'session-1',
+          planned_duration: 1500,
+          actual_duration: 1500,
+          pause_count: 1,
+          pause_total_sec: 30,
+          left_app_count: 0,
+          left_app_total_sec: 0,
+          completed: true,
+          quality_score: 85,
+          completion_percent: 100,
+          distraction_reasons: ['phone'],
+          ended_at: '2026-06-02T00:00:00.000Z',
+        },
+      ],
+      error: null,
+    }));
+    const order = jest.fn(() => ({ limit }));
+    const eq = jest.fn(() => ({ order }));
+    const select = jest.fn(() => ({ eq }));
+    jest.mocked(supabase.from).mockReturnValueOnce({ select } as any);
+
+    const model = await getFocusTrackingReadModel('user-1', 10);
+
+    expect(supabase.from).toHaveBeenCalledWith('sessions');
+    expect(select).toHaveBeenCalledWith(expect.stringContaining('pause_total_sec'));
+    expect(select).toHaveBeenCalledWith(expect.stringContaining('distraction_reasons'));
+    expect(select).toHaveBeenCalledWith(expect.stringContaining('events'));
+    expect(eq).toHaveBeenCalledWith('user_id', 'user-1');
+    expect(order).toHaveBeenCalledWith('ended_at', { ascending: false });
+    expect(limit).toHaveBeenCalledWith(10);
+    expect(model.distraction_reason_stats).toEqual([{ reason: 'phone', count: 1 }]);
+    expect(model.recommended_duration_min).toBe(25);
   });
 });

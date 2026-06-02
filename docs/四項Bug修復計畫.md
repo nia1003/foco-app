@@ -297,6 +297,14 @@ Phase 2D 結果（2026-06-02）：
 - 能用最近多次 session aggregate 產出分心原因標籤統計、最適專注長度推薦的輸入資料。
 - 不要求本階段完成 dashboard UI，只要求資料可查、可聚合。
 
+Phase 2E 結果（2026-06-02）：
+
+- 新增 `lib/focusTrackingReadModel.ts`，提供純函式 `buildFocusTrackingReadModel()` 聚合 Phase 2 tracking data。
+- `getSessions()` select 已補 `planned_duration`、`pause_total_sec`、`left_app_total_sec`、`early_stop`、`completion_percent`、`mood_score`、`distraction_reasons`、`events`，讓 Stats / Phase 3 helper 後續可直接讀完整 session signals。
+- 新增 `services/focoService.getFocusTrackingReadModel(userId, limit)`，從最近 sessions 讀取 dashboard 所需 tracking 欄位，回傳平均完成度、平均品質分、pause / left app totals、分心原因排行、duration bucket 與 `recommended_duration_min`。
+- 新增 `__tests__/focus-tracking-read-model.test.ts` 與擴充 `__tests__/foco-service.test.ts`，覆蓋 aggregate 輸出與 service select 欄位。
+- 本階段未新增 dashboard UI、未新增 read-model table、未修改 `quality_score` / XP / 分類公式。
+
 可能目標檔案：
 
 - Focus timer 相關畫面。
@@ -569,7 +577,7 @@ Manual smoke test 視 bug 範圍選跑：
 | Phase 2B - 儲存設計與 migration | 完成 | 已確認 sessions 欄位足夠；新增 tracking storage migration、events jsonb validation；暫不新增 session_events table |
 | Phase 2C - 前端 instrumentation | 完成 | 已補 Focus tracking contract helper、Reflection tracking submit 與 focused tests |
 | Phase 2D - 後端 ingestion 與 contract test | 完成 | 已補 session-complete request normalize、舊 client fallback 與 backend contract tests |
-| Phase 2E - Dashboard / read-model readiness | 未開始 | 讓 Stats / dashboard 可讀取 tracking data，不要求先做 UI |
+| Phase 2E - Dashboard / read-model readiness | 完成 | 已補 tracking aggregate helper、service read-model 與 focused tests，不新增 UI |
 | Phase 3A - 分類模型契約與 helper | 未開始 | 定義 aggregate 專注人格模型、confidence 與 outlier guard |
 | Phase 3B - Stats aggregate 接線 | 未開始 | Stats 改用 helper 的 `typeScores` / `dominantType`，保留舊資料 fallback |
 | Phase 3C - 人格描述與建議文案 | 未開始 | 補清楚四型中文名稱、reason chips、risk signals 與建議 |

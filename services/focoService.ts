@@ -3,6 +3,11 @@
 // 全部走 Supabase（DB + Edge Function）
 // ─────────────────────────────────────────────
 import { clearLocalSupabaseSession, getCurrentSession, supabase } from '@/lib/supabase';
+import {
+  buildFocusTrackingReadModel,
+  type FocusTrackingReadModel,
+  type FocusTrackingSessionInput,
+} from '@/lib/focusTrackingReadModel';
 import { calculateQualityScore } from '@/lib/sessionScoring';
 import type { SessionPayload, SessionResult, FocoPet, Task, SessionRecord, DayData, SessionSummary, TaskCategory } from '@/types';
 
@@ -136,7 +141,7 @@ export async function getSessions(userId: string): Promise<{
 }> {
   const { data, error } = await supabase
     .from('sessions')
-    .select('id, task_id, actual_duration, completed, focus_type_result, xp_earned, ended_at, pause_count, left_app_count, quality_score, started_at, tasks(title)')
+    .select('id, task_id, planned_duration, actual_duration, pause_count, pause_total_sec, left_app_count, left_app_total_sec, completed, early_stop, focus_type_result, xp_earned, quality_score, completion_percent, mood_score, distraction_reasons, started_at, ended_at, events, tasks(title)')
     .eq('user_id', userId)
     .order('ended_at', { ascending: false });
 
@@ -154,6 +159,22 @@ export async function getSessions(userId: string): Promise<{
       total_sessions: sessions.length,
     },
   };
+}
+
+export async function getFocusTrackingReadModel(
+  userId: string,
+  limit = 20,
+): Promise<FocusTrackingReadModel> {
+  const { data, error } = await supabase
+    .from('sessions')
+    .select('id, planned_duration, actual_duration, pause_count, pause_total_sec, left_app_count, left_app_total_sec, completed, early_stop, quality_score, completion_percent, mood_score, distraction_reasons, started_at, ended_at, events')
+    .eq('user_id', userId)
+    .order('ended_at', { ascending: false })
+    .limit(limit);
+
+  if (error) throw error;
+
+  return buildFocusTrackingReadModel((data ?? []) as FocusTrackingSessionInput[]);
 }
 
 function calcStreak(endedAtList: string[]): number {
