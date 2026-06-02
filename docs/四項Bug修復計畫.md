@@ -391,8 +391,8 @@ Source of truth 初判：
 可能目標檔案：
 
 - `supabase/functions/session-complete/index.ts`
-- `lib/sessionScoring.ts`
-- `__tests__/session-scoring.test.ts`
+- `services/focoService.ts`
+- `__tests__/foco-service.test.ts`
 - `README.md`
 
 公式調整方向：
@@ -409,15 +409,15 @@ Source of truth 初判：
 - `quality_score` 公式仍維持 0 到 100，且低中斷、高完成 session 不會被新權重意外壓低。
 - `pause_total_sec` / `left_app_total_sec` 的影響可由 tests 清楚驗證。
 - `mood_score`、`distraction_reasons` 不會直接改變單次分數。
-- README scoring 說明與 backend / fallback helper 保持一致。
+- README scoring 說明與 backend-owned scoring / frontend payload validation 保持一致。
 
 Phase 3A-0 結果（2026-06-02）：
 
 - `session-complete` 的 `calcQualityScore()` 改為同時考量反思自評與客觀計時比例：有 `completion_percent` 時使用 70% 自評 + 30% `actual_duration / planned_duration`，避免自評完全覆蓋客觀完成比例。
 - 新增 `pause_total_sec` 漸進扣分：每滿 120 秒扣 3 分，最多扣 9 分；原本 `pause_count` 每次扣分仍保留。
 - `left_app_total_sec` 從單一 120 秒門檻改為漸進扣分：每滿 60 秒扣 5 分，最多扣 20 分；原本 `left_app_count` 每次扣分仍保留。
-- `lib/sessionScoring.ts` fallback helper 與 README 公式說明已同步；`mood_score`、`distraction_reasons`、`events` 仍不直接影響單次 `quality_score`。
-- 新增 / 更新 `__tests__/session-scoring.test.ts` 覆蓋完成度 blend、pause duration、left-app duration cap，以及 mood / distraction context 不改分。
+- frontend reward / score validator 與 README 說明已同步；`mood_score`、`distraction_reasons`、`events` 仍不直接影響單次 `quality_score`。
+- 更新 `__tests__/foco-service.test.ts` 覆蓋 frontend 只驗證 backend score payload，不再重算 domain score。
 
 ### Phase 3A - 分類模型契約與 helper
 
@@ -618,7 +618,7 @@ Manual smoke test 視 bug 範圍選跑：
 | Phase 2C - 前端 instrumentation | 完成 | 已補 Focus tracking contract helper、Reflection tracking submit 與 focused tests |
 | Phase 2D - 後端 ingestion 與 contract test | 完成 | 已補 session-complete request normalize、舊 client fallback 與 backend contract tests |
 | Phase 2E - Dashboard / read-model readiness | 完成 | 已補 tracking aggregate helper、service read-model 與 focused tests，不新增 UI |
-| Phase 3A-0 - Quality Score 公式評估與保守修正 | 完成 | 已同步 backend / fallback helper / README；納入 `pause_total_sec`、漸進式 `left_app_total_sec` 與 completion blend，不直接使用 mood / distraction tags 扣分 |
+| Phase 3A-0 - Quality Score 公式評估與保守修正 | 完成 | 已同步 backend / frontend validator / README；納入 `pause_total_sec`、漸進式 `left_app_total_sec` 與 completion blend，不直接使用 mood / distraction tags 扣分 |
 | Phase 3A - 分類模型契約與 helper | 未開始 | 定義 aggregate 專注人格模型、confidence 與 outlier guard |
 | Phase 3B - Stats aggregate 接線 | 未開始 | Stats 改用 helper 的 `typeScores` / `dominantType`，保留舊資料 fallback |
 | Phase 3C - 人格描述與建議文案 | 未開始 | 補清楚四型中文名稱、reason chips、risk signals 與建議 |

@@ -8,7 +8,6 @@ import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import {
   hasRequiredSessionFields,
-  isMissingOptionalSessionColumnError,
   normalizeSessionRequest,
 } from './sessionContract.ts'
 
@@ -100,20 +99,6 @@ function calcXP(params: {
   return Math.max(Math.round(base * multiplier), 1)
 }
 
-// ── 升級門檻（index = level - 1）────────────────────────────
-const LEVEL_THRESHOLDS = [0, 100, 250, 500, 900]
-
-function calcLevel(totalXP: number): number {
-  let level = 1
-  for (let i = LEVEL_THRESHOLDS.length - 1; i >= 0; i--) {
-    if (totalXP >= LEVEL_THRESHOLDS[i]) {
-      level = i + 1
-      break
-    }
-  }
-  return level
-}
-
 // ── 主函式 ───────────────────────────────────────────────────
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
@@ -157,22 +142,6 @@ serve(async (req) => {
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
     )
 
-    const { data: pet, error: petReadError } = await supabase
-      .from('pets')
-      .select('xp, level')
-      .eq('id', pet_id)
-      .eq('owner_id', user_id)
-      .maybeSingle()
-
-    if (petReadError) throw petReadError
-
-    if (!pet) {
-      return new Response(
-        JSON.stringify({ error: 'Selected companion was not found. Please reload pets and try again.' }),
-        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
-      )
-    }
-
     // ── 1. Quality Score → DISC → XP ─────────────────────────
     const qualityScore = calcQualityScore({
       actualDuration:  actual_duration,
@@ -194,95 +163,36 @@ serve(async (req) => {
       qualityScore,
     })
 
-    // ── 2. 寫入 sessions ─────────────────────────────────────
-    const sessionInsert = {
-      user_id,
-      task_id,
-      planned_duration,
-      actual_duration,
-      pause_count,
-      pause_total_sec,
-      left_app_count,
-      left_app_total_sec,
-      completed,
-      early_stop,
-      focus_type_result: focusType,
-      xp_earned:         xpGained,
-      quality_score:     qualityScore,
-      started_at,
-      ended_at,
-      events,
-      distraction_reasons,
-      completion_percent,
-      mood_score,
-    }
+    // ── 2. Transactional write: session, pet XP, optional task status ──
+    const { data: transactionResult, error: transactionError } = await supabase
+      .rpc('complete_focus_session_transaction', {
+        p_user_id: user_id,
+        p_pet_id: pet_id,
+        p_task_id: task_id,
+        p_planned_duration: planned_duration,
+        p_actual_duration: actual_duration,
+        p_pause_count: pause_count,
+        p_pause_total_sec: pause_total_sec,
+        p_left_app_count: left_app_count,
+        p_left_app_total_sec: left_app_total_sec,
+        p_completed: completed,
+        p_early_stop: early_stop,
+        p_focus_type_result: focusType,
+        p_xp_earned: xpGained,
+        p_quality_score: qualityScore,
+        p_started_at: started_at,
+        p_ended_at: ended_at,
+        p_events: events,
+        p_distraction_reasons: distraction_reasons,
+        p_completion_percent: completion_percent,
+        p_mood_score: mood_score,
+      })
 
-    let { data: session, error: sessionError } = await supabase
-      .from('sessions')
-      .insert(sessionInsert)
-      .select('id')
-      .single()
+    if (transactionError) throw transactionError
 
-    if (sessionError && isMissingOptionalSessionColumnError(sessionError)) {
-      const fallbackInsert = { ...sessionInsert }
-      delete (fallbackInsert as Record<string, unknown>).distraction_reasons
-      delete (fallbackInsert as Record<string, unknown>).completion_percent
-      delete (fallbackInsert as Record<string, unknown>).mood_score
-      delete (fallbackInsert as Record<string, unknown>).events
-      const fallback = await supabase
-        .from('sessions')
-        .insert(fallbackInsert)
-        .select('id')
-        .single()
-      session = fallback.data
-      sessionError = fallback.error
-    }
-
-    if (sessionError) throw sessionError
-
-    // ── 3. Update the real pet XP; missing pets are fatal for reward integrity.
-    const newXP    = pet.xp + xpGained
-    const newLevel = Math.min(calcLevel(newXP), 5)
-    const levelUp  = newLevel > pet.level
-
-    // ── 4. 更新 pet ────────────────────────────────────────
-    const { error: petUpdateError } = await supabase
-      .from('pets')
-      .update({ xp: newXP, level: newLevel })
-      .eq('id', pet_id)
-      .eq('owner_id', user_id)
-      .select('id')
-      .single()
-
-    if (petUpdateError) throw petUpdateError
-
-    // ── 5. 完成任務標記 done ─────────────────────────────────
-    if (task_id && completed) {
-      await supabase
-        .from('tasks')
-        .update({ status: 'done' })
-        .eq('id', task_id)
-    }
-
-    // ── 6. 下一級 XP 門檻 ────────────────────────────────────
-    const xpNextLevel = newLevel < 5
-      ? LEVEL_THRESHOLDS[newLevel]
-      : LEVEL_THRESHOLDS[4]
-
-    // ── 7. 回傳（含 quality_score 供前端顯示）────────────────
+    // ── 3. 回傳（含 quality_score 供前端顯示）────────────────
     return new Response(
-      JSON.stringify({
-        session_id:    session.id,
-        pet_id,
-        xp_gained:     xpGained,
-        new_xp:        newXP,
-        new_level:     newLevel,
-        level_up:      levelUp,
-        focus_type:    focusType,
-        xp_next_level: xpNextLevel,
-        quality_score: qualityScore,
-        ended_at,
-      }),
+      JSON.stringify(transactionResult),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
     )
 

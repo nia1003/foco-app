@@ -27,13 +27,11 @@ FOCO 是一款以電子寵物為核心動力的專注 App。每次完成一段�
 | 用途 | 檔案 |
 |------|------|
 | 正式計分、XP、DISC、寫入 session、更新 pet | `supabase/functions/session-complete/index.ts` |
-| 前端 fallback quality score helper | `lib/sessionScoring.ts` |
 | 呼叫 Edge Function 與檢查回傳 reward payload | `services/focoService.ts` |
-| 評分穩定性測試 | `__tests__/session-scoring.test.ts` |
 | session-complete 回傳契約測試 | `__tests__/foco-service.test.ts` |
 | reflection 防重複送出測試 | `__tests__/reflection-submit.test.tsx` |
 
-> Source of truth 是 `supabase/functions/session-complete/index.ts`。前端的 `lib/sessionScoring.ts` 只用在 Edge Function 回傳舊格式或 `quality_score` 異常時的 fallback。
+> Source of truth 是 `supabase/functions/session-complete/index.ts`。前端只用 `services/focoService.ts` 驗證 Edge Function 回傳的 reward / score payload，不再用 domain formula 重算 `quality_score`。
 
 ### Dashboard / Stats tracking fields
 
@@ -160,7 +158,7 @@ xpGained = max(round(base * multiplier), 1)
 ### 如何測這段
 
 ```bash
-npm.cmd test -- --runInBand __tests__/session-scoring.test.ts __tests__/foco-service.test.ts __tests__/reflection-submit.test.tsx
+npm.cmd test -- --runInBand __tests__/foco-service.test.ts __tests__/reflection-submit.test.tsx
 ```
 
 完整測試：

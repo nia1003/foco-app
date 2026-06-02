@@ -8,7 +8,6 @@ import {
   type FocusTrackingReadModel,
   type FocusTrackingSessionInput,
 } from '@/lib/focusTrackingReadModel';
-import { calculateQualityScore } from '@/lib/sessionScoring';
 import type { SessionPayload, SessionResult, FocoPet, Task, SessionRecord, DayData, SessionSummary, TaskCategory, LeaderboardEntry, LeaderboardPeriod, LeaderboardSettings } from '@/types';
 
 // ── 等級門檻（index = level - 1）────────────────
@@ -16,20 +15,6 @@ const XP_THRESHOLDS = [0, 100, 250, 500, 900];
 
 function xpNextLevel(level: number): number {
   return level < 5 ? XP_THRESHOLDS[level] : 900;
-}
-
-function normalizeSessionResult(payload: SessionPayload, result: SessionResult): SessionResult {
-  const highCompletion =
-    typeof payload.completion_percent === 'number' && payload.completion_percent >= 90;
-
-  if (highCompletion && (!Number.isFinite(result.quality_score) || result.quality_score <= 0)) {
-    return {
-      ...result,
-      quality_score: calculateQualityScore({ ...payload, completed: true }),
-    };
-  }
-
-  return result;
 }
 
 function assertValidSessionResult(payload: SessionPayload, result: SessionResult): void {
@@ -49,6 +34,10 @@ function assertValidSessionResult(payload: SessionPayload, result: SessionResult
     !Number.isFinite(result.xp_next_level)
   ) {
     throw new Error('Session saved, but reward data was invalid. Please reload pets and try again.');
+  }
+
+  if (!Number.isFinite(result.quality_score) || result.quality_score < 0 || result.quality_score > 100) {
+    throw new Error('Session saved, but score data was invalid. Please reload sessions and try again.');
   }
 }
 
@@ -106,7 +95,7 @@ export async function completeSession(payload: SessionPayload): Promise<SessionR
     throw new Error(msg || 'session-complete failed');
   }
 
-  const result = normalizeSessionResult(payload, await res.json() as SessionResult);
+  const result = await res.json() as SessionResult;
   assertValidSessionResult(payload, result);
   return result;
 }
