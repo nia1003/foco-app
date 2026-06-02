@@ -236,6 +236,23 @@ export interface TimerSnapshot {
   events: SessionEvent[];    // 個別事件時間軸
 }
 
+// ── Leaderboard ───────────────────────────────
+export type LeaderboardPeriod = 'day' | 'week';
+
+export interface LeaderboardEntry {
+  rank: number;
+  user_id: string;
+  display_name: string;
+  focus_seconds: number;
+  focus_minutes: number;
+  session_count: number;
+  is_anonymous: boolean;
+}
+
+export interface LeaderboardSettings {
+  anonymous: boolean;
+}
+
 // ── Calendar / Day-log ────────────────────────
 export interface SessionSummary {
   id: string;

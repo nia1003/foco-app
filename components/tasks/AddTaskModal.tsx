@@ -1,6 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Alert,
+<<<<<<< HEAD
+=======
+  Keyboard,
+>>>>>>> 689aea129bbfcd9f0a792a04143c36cd2047b79c
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -17,12 +21,18 @@ import { useSound } from '@/components/SoundProvider';
 import { TimerGauge } from '@/components/home/TimerGauge';
 import { TaskIcon } from '@/components/tasks/TaskIcon';
 import { TaskIconPickerContent } from '@/components/tasks/TaskIconPickerContent';
+import { Fonts } from '@/constants/fonts';
+import { FontSize, FontWeight, Radius, Spacing } from '@/constants/theme';
+import { useAppTheme, type AppTheme } from '@/hooks/useAppTheme';
+import { useThemedStyles } from '@/hooks/useThemedStyles';
 import { DEFAULT_TASK_ICON, type TaskIconValue } from '@/lib/taskIcon';
 import { createTask } from '@/services/focoService';
 import type { Task, TaskCategory } from '@/types';
 
-const INK = '#1a1622';
 const WHEEL_ITEM_HEIGHT = 34;
+const PURPLE = '#7B61FF';
+const PURPLE_SOFT = 'rgba(123,97,255,0.18)';
+const PURPLE_BORDER = 'rgba(123,97,255,0.28)';
 const MINUTE_OPTIONS = Array.from({ length: 12 }, (_, i) => i * 5);
 const HOUR_OPTIONS = Array.from({ length: 24 }, (_, i) => i);
 const WEEKDAYS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
@@ -42,6 +52,8 @@ type WheelOption = {
   label: string;
   value: number;
 };
+
+type AddTaskModalStyles = ReturnType<typeof createStyles>;
 
 function isSameDay(a: Date, b: Date) {
   return (
@@ -91,11 +103,13 @@ function WheelColumn({
   options,
   selectedIndex,
   onSelect,
+  styles,
 }: {
   label: string;
   options: WheelOption[];
   selectedIndex: number;
   onSelect: (index: number) => void;
+  styles: AddTaskModalStyles;
 }) {
   const scrollRef = useRef<ScrollView>(null);
   const lastIndexRef = useRef(selectedIndex);
@@ -188,12 +202,14 @@ function CalendarPicker({
   viewMonth,
   onMonthChange,
   onSelectDate,
+  styles,
 }: {
   selectedDate: Date;
   viewYear: number;
   viewMonth: number;
   onMonthChange: (year: number, month: number) => void;
   onSelectDate: (date: Date) => void;
+  styles: AddTaskModalStyles;
 }) {
   const today = startOfDay(new Date());
   const cells = buildCalendarCells(viewYear, viewMonth);
@@ -276,6 +292,9 @@ export function AddTaskModal({
   onCreated,
 }: Props) {
   const { play } = useSound();
+  const theme = useAppTheme();
+  const { colors } = theme;
+  const styles = useThemedStyles(createStyles);
 
   const [title, setTitle] = useState('');
   const [memo, setMemo] = useState('');
@@ -289,7 +308,11 @@ export function AddTaskModal({
   const [calendarViewMonth, setCalendarViewMonth] = useState(() => new Date().getMonth());
   const [selectedHourIndex, setSelectedHourIndex] = useState(23);
   const [selectedMinuteIndex, setSelectedMinuteIndex] = useState(11);
+  const [timerInputEditing, setTimerInputEditing] = useState(false);
+  const [keyboardHeight, setKeyboardHeight] = useState(0);
   const [saving, setSaving] = useState(false);
+  const scrollRef = useRef<ScrollView>(null);
+  const timerInputEditingRef = useRef(false);
 
   const hourOptions = useMemo(
     () => HOUR_OPTIONS.map((hour) => ({ label: pad2(hour), value: hour })),
@@ -337,6 +360,8 @@ export function AddTaskModal({
     setCalendarViewMonth(defaultDeadline.viewMonth);
     setSelectedHourIndex(defaultDeadline.hourIndex);
     setSelectedMinuteIndex(defaultDeadline.minuteIndex);
+    setTimerInputEditing(false);
+    setKeyboardHeight(0);
     setSaving(false);
   }, [defaultDeadline.date, defaultDeadline.hourIndex, defaultDeadline.minuteIndex, defaultDeadline.viewMonth, defaultDeadline.viewYear, defaultDurationMin]);
 
@@ -381,6 +406,37 @@ export function AddTaskModal({
   useEffect(() => {
     if (visible) resetForm();
   }, [visible, resetForm]);
+
+  const scrollTimerIntoView = useCallback(() => {
+    setTimeout(() => {
+      scrollRef.current?.scrollToEnd({ animated: true });
+    }, 80);
+  }, []);
+
+  const handleTimerInputFocus = useCallback(() => {
+    timerInputEditingRef.current = true;
+    setTimerInputEditing(true);
+    scrollTimerIntoView();
+  }, [scrollTimerIntoView]);
+
+  const handleTimerInputBlur = useCallback(() => {
+    timerInputEditingRef.current = false;
+    setTimerInputEditing(false);
+  }, []);
+
+  useEffect(() => {
+    const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
+    const hideEvent = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
+    const showSub = Keyboard.addListener(showEvent, (event) => {
+      setKeyboardHeight(event.endCoordinates?.height ?? 260);
+      if (timerInputEditingRef.current) scrollTimerIntoView();
+    });
+    const hideSub = Keyboard.addListener(hideEvent, () => setKeyboardHeight(0));
+    return () => {
+      showSub.remove();
+      hideSub.remove();
+    };
+  }, [scrollTimerIntoView]);
 
   const handleClose = () => {
     resetForm();
@@ -444,6 +500,7 @@ export function AddTaskModal({
 
   return (
     <Modal visible transparent animationType="slide" onRequestClose={handleClose}>
+<<<<<<< HEAD
       <Pressable style={styles.backdrop} onPress={handleClose}>
         <KeyboardAvoidingView
           style={styles.keyboardAvoider}
@@ -457,6 +514,20 @@ export function AddTaskModal({
             keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
             nestedScrollEnabled
           >
+=======
+      <KeyboardAvoidingView
+        style={styles.keyboardView}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      >
+        <Pressable style={styles.backdrop} onPress={handleClose}>
+          <Pressable style={styles.sheet} onPress={(e) => e.stopPropagation()}>
+            <ScrollView
+              ref={scrollRef}
+              showsVerticalScrollIndicator={false}
+              keyboardShouldPersistTaps="handled"
+              nestedScrollEnabled
+            >
+>>>>>>> 689aea129bbfcd9f0a792a04143c36cd2047b79c
             {iconPickerOpen ? (
               <>
                 <TouchableOpacity
@@ -472,6 +543,10 @@ export function AddTaskModal({
                 <TaskIconPickerContent
                   value={icon}
                   onChange={setIcon}
+                  accentColor={PURPLE}
+                  accentBg={PURPLE_SOFT}
+                  accentBorder={PURPLE_BORDER}
+                  accentText={colors.white}
                   onDone={() => {
                     play('tap');
                     setIconPickerOpen(false);
@@ -492,8 +567,8 @@ export function AddTaskModal({
                 <Switch
                   value={hasDeadline}
                   onValueChange={handleToggleDeadline}
-                  trackColor={{ false: '#E6E6E6', true: 'rgba(124,77,204,0.35)' }}
-                  thumbColor={hasDeadline ? '#7C4DCC' : '#ffffff'}
+                  trackColor={{ false: colors.border, true: PURPLE_SOFT }}
+                  thumbColor={hasDeadline ? PURPLE : colors.white}
                 />
               </View>
             </View>
@@ -511,7 +586,7 @@ export function AddTaskModal({
               </View>
               <View style={styles.iconCopy}>
                 <Text style={styles.iconLabel}>Task icon</Text>
-                <Text style={styles.iconHint}>Tap to choose an emoji or icon</Text>
+                <Text style={styles.iconHint}>Tap to choose an icon</Text>
               </View>
             </TouchableOpacity>
 
@@ -520,7 +595,7 @@ export function AddTaskModal({
               value={title}
               onChangeText={setTitle}
               placeholder="Enter task name"
-              placeholderTextColor="rgba(26,22,34,0.35)"
+              placeholderTextColor={colors.inkFaint}
               autoFocus
               returnKeyType="next"
             />
@@ -530,7 +605,7 @@ export function AddTaskModal({
               value={memo}
               onChangeText={setMemo}
               placeholder="Memo (optional)"
-              placeholderTextColor="rgba(26,22,34,0.35)"
+              placeholderTextColor={colors.inkFaint}
               multiline
               textAlignVertical="top"
             />
@@ -547,6 +622,7 @@ export function AddTaskModal({
                       viewMonth={calendarViewMonth}
                       onMonthChange={handleCalendarMonthChange}
                       onSelectDate={handleDateSelect}
+                      styles={styles}
                     />
                   </View>
                   <View style={styles.pickerGroup}>
@@ -557,12 +633,14 @@ export function AddTaskModal({
                         options={hourOptions}
                         selectedIndex={currentHourIndex}
                         onSelect={handleHourSelect}
+                        styles={styles}
                       />
                       <WheelColumn
                         label="Minute"
                         options={minuteOptions}
                         selectedIndex={currentMinuteIndex}
                         onSelect={handleMinuteSelect}
+                        styles={styles}
                       />
                     </View>
                   </View>
@@ -574,7 +652,15 @@ export function AddTaskModal({
             )}
 
             <Text style={styles.timerLabel}>focus duration</Text>
-            <TimerGauge value={durationMin} onChange={setDurationMin} />
+            <TimerGauge
+              value={durationMin}
+              onChange={setDurationMin}
+              onInputFocus={handleTimerInputFocus}
+              onInputBlur={handleTimerInputBlur}
+            />
+            {timerInputEditing && (
+              <View style={{ height: Math.max(36, keyboardHeight * 0.08) }} />
+            )}
 
             <View style={styles.actions}>
               <TouchableOpacity style={styles.cancelBtn} onPress={handleClose} activeOpacity={0.8}>
@@ -591,18 +677,27 @@ export function AddTaskModal({
             </View>
               </>
             )}
-          </ScrollView>
+            </ScrollView>
+          </Pressable>
         </Pressable>
+<<<<<<< HEAD
         </KeyboardAvoidingView>
       </Pressable>
+=======
+      </KeyboardAvoidingView>
+>>>>>>> 689aea129bbfcd9f0a792a04143c36cd2047b79c
     </Modal>
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles({ colors, surfaces, isDark }: AppTheme) {
+  return StyleSheet.create({
+  keyboardView: {
+    flex: 1,
+  },
   backdrop: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.35)',
+    backgroundColor: surfaces.modalBackdrop,
     justifyContent: 'flex-end',
   },
   keyboardAvoider: {
@@ -611,152 +706,164 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   sheet: {
-    backgroundColor: '#FFFFFF',
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
-    paddingHorizontal: 24,
-    paddingTop: 28,
-    paddingBottom: 48,
+    backgroundColor: surfaces.modalSheetBg,
+    borderTopLeftRadius: Radius['3xl'],
+    borderTopRightRadius: Radius['3xl'],
+    paddingHorizontal: Spacing['2xl'],
+    paddingTop: Spacing.xxl,
+    paddingBottom: Spacing['4xl'],
     maxHeight: '90%',
   },
   headerRow: {
     flexDirection: 'row',
     alignItems: 'flex-start',
     justifyContent: 'space-between',
-    gap: 16,
-    marginBottom: 22,
+    gap: Spacing.xl,
+    marginBottom: Spacing['2xl'],
   },
   headerCopy: { flex: 1 },
   title: {
-    fontSize: 28,
-    fontWeight: '800',
-    color: INK,
-    letterSpacing: -0.5,
+    fontFamily: Fonts.serif,
+    fontSize: FontSize.xxl,
+    fontWeight: FontWeight.medium,
+    color: colors.ink,
+    letterSpacing: 0,
     marginBottom: 2,
   },
   subtitle: {
-    fontSize: 13,
-    color: 'rgba(26,22,34,0.45)',
+    fontSize: FontSize.xs,
+    color: colors.inkSoft,
   },
   deadlineSwitchWrap: {
     alignItems: 'center',
-    gap: 4,
+    gap: Spacing.xs,
   },
   switchLabel: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: 'rgba(26,22,34,0.55)',
+    fontSize: FontSize.xs,
+    fontWeight: FontWeight.bold,
+    color: colors.inkFaint,
     letterSpacing: 0.2,
   },
   backRow: {
     alignSelf: 'flex-start',
-    marginBottom: 10,
+    marginBottom: Spacing.md,
   },
   backText: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: '#7C4DCC',
+    fontSize: FontSize.sm,
+    fontWeight: FontWeight.bold,
+    color: PURPLE,
   },
   iconRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-    borderRadius: 16,
-    backgroundColor: '#F0EAF8',
+    gap: Spacing.lg,
+    paddingVertical: Spacing.md,
+    paddingHorizontal: Spacing.lg,
+    borderRadius: Radius.lg,
+    backgroundColor: PURPLE_SOFT,
     borderWidth: 1,
-    borderColor: 'rgba(124,77,204,0.15)',
-    marginBottom: 16,
+    borderColor: PURPLE_BORDER,
+    marginBottom: Spacing.xl,
   },
   iconPreview: {
     width: 48,
     height: 48,
-    borderRadius: 14,
+    borderRadius: Radius.md,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#FFFFFF',
+    backgroundColor: surfaces.modalSheetBg,
   },
   iconCopy: {
     flex: 1,
   },
   iconLabel: {
-    fontSize: 14,
-    fontWeight: '800',
-    color: INK,
+    fontSize: FontSize.sm,
+    fontWeight: FontWeight.bold,
+    color: colors.ink,
   },
   iconHint: {
-    fontSize: 12,
-    color: 'rgba(26,22,34,0.45)',
+    fontSize: FontSize.xs,
+    color: colors.inkFaint,
     marginTop: 2,
   },
   input: {
-    fontSize: 16,
-    color: INK,
-    paddingVertical: 12,
-    paddingHorizontal: 0,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: 'rgba(26,22,34,0.20)',
-    marginBottom: 16,
+    fontSize: FontSize.base,
+    color: colors.ink,
+    minHeight: 52,
+    paddingVertical: 0,
+    paddingHorizontal: Spacing.xl,
+    borderWidth: 1,
+    borderColor: surfaces.dividerStrong,
+    borderRadius: Radius.lg,
+    backgroundColor: surfaces.inputBg === 'transparent' ? surfaces.modalInsetBg : surfaces.inputBg,
+    marginBottom: Spacing.xl,
+    textAlignVertical: 'center',
   },
   memoInput: {
-    fontSize: 14,
-    minHeight: 56,
+    fontSize: FontSize.sm,
+    minHeight: 92,
     lineHeight: 20,
-    marginBottom: 24,
+    paddingTop: Spacing.lg,
+    paddingBottom: Spacing.lg,
+    marginBottom: Spacing['2xl'],
+    textAlignVertical: 'top',
   },
   timerLabel: {
-    fontSize: 13,
-    color: 'rgba(26,22,34,0.55)',
+    fontSize: FontSize.xs,
+    fontWeight: FontWeight.bold,
+    color: colors.inkFaint,
     letterSpacing: 0.2,
-    marginBottom: 12,
+    marginBottom: Spacing.lg,
+    textTransform: 'uppercase',
   },
   pickerPanel: {
-    backgroundColor: '#F0EAF8',
-    borderRadius: 18,
-    padding: 12,
-    marginBottom: 12,
+    backgroundColor: surfaces.panelBg,
+    borderRadius: Radius.xl,
+    padding: Spacing.lg,
+    marginBottom: Spacing.lg,
+    borderWidth: 1,
+    borderColor: surfaces.panelBorder,
   },
   pickerGroup: {
-    marginBottom: 14,
+    marginBottom: Spacing.xl,
   },
   pickerGroupLabel: {
-    fontSize: 12,
-    fontWeight: '800',
-    color: '#5E4A7A',
-    marginBottom: 8,
+    fontSize: FontSize.xs,
+    fontWeight: FontWeight.bold,
+    color: colors.inkSoft,
+    marginBottom: Spacing.md,
     letterSpacing: 0.2,
   },
   calendar: {
-    borderRadius: 14,
-    backgroundColor: '#FFFFFF',
+    borderRadius: Radius.lg,
+    backgroundColor: surfaces.modalSheetBg,
     borderWidth: 1,
-    borderColor: 'rgba(124,77,204,0.15)',
-    padding: 10,
+    borderColor: surfaces.dividerStrong,
+    padding: Spacing.md,
   },
   calendarHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 8,
+    marginBottom: Spacing.md,
   },
   calendarNav: {
     width: 30,
     height: 30,
-    borderRadius: 15,
+    borderRadius: Radius.full,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(124,77,204,0.10)',
+    backgroundColor: surfaces.barBtnBg,
   },
   calendarNavText: {
-    fontSize: 17,
-    fontWeight: '800',
-    color: '#7C4DCC',
+    fontSize: FontSize.lg,
+    fontWeight: FontWeight.bold,
+    color: PURPLE,
   },
   calendarTitle: {
-    fontSize: 14,
-    fontWeight: '800',
-    color: INK,
+    fontSize: FontSize.sm,
+    fontWeight: FontWeight.bold,
+    color: colors.ink,
   },
   calendarRow: {
     flexDirection: 'row',
@@ -764,9 +871,9 @@ const styles = StyleSheet.create({
   weekdayText: {
     flex: 1,
     textAlign: 'center',
-    fontSize: 10,
-    fontWeight: '800',
-    color: 'rgba(26,22,34,0.38)',
+    fontSize: FontSize.xs,
+    fontWeight: FontWeight.bold,
+    color: colors.inkFaint,
     paddingVertical: 5,
   },
   calendarCell: {
@@ -778,51 +885,51 @@ const styles = StyleSheet.create({
   calendarDay: {
     width: 30,
     height: 30,
-    borderRadius: 15,
+    borderRadius: Radius.full,
     alignItems: 'center',
     justifyContent: 'center',
   },
   calendarDayToday: {
     borderWidth: 1,
-    borderColor: 'rgba(124,77,204,0.45)',
+    borderColor: PURPLE,
   },
   calendarDaySelected: {
-    backgroundColor: '#7C4DCC',
+    backgroundColor: PURPLE,
   },
   calendarDayDisabled: {
     opacity: 0.3,
   },
   calendarDayText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: INK,
+    fontSize: FontSize.xs,
+    fontWeight: FontWeight.bold,
+    color: colors.ink,
   },
   calendarDayTextSelected: {
-    color: '#FFFFFF',
+    color: colors.white,
   },
   calendarDayTextDisabled: {
-    color: 'rgba(26,22,34,0.35)',
+    color: colors.inkFaint,
   },
   wheelRow: {
     flexDirection: 'row',
-    gap: 8,
+    gap: Spacing.md,
   },
   wheelColumn: {
     flex: 1,
   },
   wheelLabel: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: 'rgba(26,22,34,0.42)',
-    marginBottom: 8,
+    fontSize: FontSize.xs,
+    fontWeight: FontWeight.bold,
+    color: colors.inkFaint,
+    marginBottom: Spacing.md,
     textAlign: 'center',
   },
   wheelFrame: {
     height: WHEEL_ITEM_HEIGHT * 3,
-    borderRadius: 14,
-    backgroundColor: '#FFFFFF',
+    borderRadius: Radius.lg,
+    backgroundColor: surfaces.modalSheetBg,
     borderWidth: 1,
-    borderColor: 'rgba(124,77,204,0.15)',
+    borderColor: surfaces.dividerStrong,
     overflow: 'hidden',
   },
   wheelHighlight: {
@@ -831,10 +938,10 @@ const styles = StyleSheet.create({
     right: 6,
     top: WHEEL_ITEM_HEIGHT,
     height: WHEEL_ITEM_HEIGHT,
-    borderRadius: 12,
-    backgroundColor: 'rgba(124,77,204,0.12)',
+    borderRadius: Radius.md,
+    backgroundColor: PURPLE_SOFT,
     borderWidth: 1,
-    borderColor: 'rgba(124,77,204,0.18)',
+    borderColor: PURPLE_BORDER,
     zIndex: 1,
   },
   wheelContent: {
@@ -848,48 +955,51 @@ const styles = StyleSheet.create({
   },
   wheelItemText: {
     textAlign: 'center',
-    fontSize: 13,
-    fontWeight: '600',
-    color: 'rgba(26,22,34,0.40)',
+    fontSize: FontSize.xs,
+    fontWeight: FontWeight.semibold,
+    color: colors.inkFaint,
   },
   wheelItemTextActive: {
-    fontSize: 15,
-    fontWeight: '800',
-    color: INK,
+    fontSize: FontSize.sm,
+    fontWeight: FontWeight.bold,
+    color: colors.ink,
   },
   deadlineSelected: {
-    fontSize: 12,
-    color: 'rgba(26,22,34,0.45)',
-    marginBottom: 20,
+    fontSize: FontSize.xs,
+    color: colors.inkSoft,
+    marginBottom: Spacing.xl,
   },
   actions: {
     flexDirection: 'row',
-    gap: 12,
-    marginTop: 24,
+    gap: Spacing.lg,
+    marginTop: Spacing.xxl,
   },
   cancelBtn: {
     flex: 1,
-    paddingVertical: 14,
-    borderRadius: 14,
-    backgroundColor: '#E6E6E6',
+    paddingVertical: Spacing.lg,
+    borderRadius: Radius.lg,
+    backgroundColor: surfaces.pillBg,
+    borderWidth: 1,
+    borderColor: surfaces.pillBorder,
     alignItems: 'center',
   },
   cancelText: {
-    fontSize: 15,
-    fontWeight: '600',
-    color: 'rgba(26,22,34,0.55)',
+    fontSize: FontSize.sm,
+    fontWeight: FontWeight.semibold,
+    color: colors.inkSoft,
   },
   createBtn: {
     flex: 2,
-    paddingVertical: 14,
-    borderRadius: 14,
-    backgroundColor: '#111111',
+    paddingVertical: Spacing.lg,
+    borderRadius: Radius.lg,
+    backgroundColor: PURPLE,
     alignItems: 'center',
   },
   createBtnDisabled: { opacity: 0.5 },
   createText: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: '#ffffff',
+    fontSize: FontSize.sm,
+    fontWeight: FontWeight.bold,
+    color: isDark ? colors.background : colors.white,
   },
-});
+  });
+}

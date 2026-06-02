@@ -9,6 +9,7 @@ import {
   View,
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { FocusBgmSheet } from '@/components/focus/FocusBgmSheet';
 import { FocoBar } from '@/components/layout/FocoBar';
 import { AppBackground } from '@/components/ui/AppBackground';
 import { WavyTimer } from '@/components/ui/WavyTimer';
@@ -21,6 +22,12 @@ import { usePetStore } from '@/stores/petStore';
 import { useSound } from '@/components/SoundProvider';
 import { resolveLaunchPetId } from '@/lib/focusSession';
 import { buildSessionTrackingContract } from '@/lib/sessionTracking';
+import {
+  cancelFocusTimerEnd,
+  scheduleFocusTimerEnd,
+} from '@/lib/notifications';
+import { bgmService } from '@/services/bgmService';
+import { usePreferencesStore, type BgmTrackPreference } from '@/stores/preferencesStore';
 
 export default function FocusScreen() {
   const router = useRouter();
@@ -55,8 +62,20 @@ export default function FocusScreen() {
 
   const { play, playToggle } = useSound();
   const { screenBg, colors, surfaces } = useAppTheme();
+  const bgmTrackPref = usePreferencesStore((s) => s.bgmTrack);
+  const bgmVolumePref = usePreferencesStore((s) => s.bgmVolume);
+  const prefsHydrated = usePreferencesStore((s) => s.hydrated);
+  const setBgmTrackPref = usePreferencesStore((s) => s.setBgmTrack);
+  const setBgmVolumePref = usePreferencesStore((s) => s.setBgmVolume);
+
   const [showQuitModal, setShowQuitModal] = React.useState(false);
+  const [showBgmSheet, setShowBgmSheet] = React.useState(false);
   const [submitting, setSubmitting] = React.useState(false);
+  const [bgmActive, setBgmActive] = React.useState(false);
+  /** BGM for this focus visit only — changing it must not reset the timer. */
+  const [sessionBgmTrack, setSessionBgmTrack] = React.useState<BgmTrackPreference | null>(null);
+  const [sessionBgmVolume, setSessionBgmVolume] = React.useState<number | null>(null);
+  const sessionBgmReady = sessionBgmTrack !== null && sessionBgmVolume !== null;
 
   // Use a ref so handleEnd always reads the latest value and stale closures can't freeze the screen
   const submittingRef = useRef(false);
@@ -67,6 +86,7 @@ export default function FocusScreen() {
   const {
     phase,
     paused,
+    secs,
     mm,
     ss,
     progress,
@@ -82,17 +102,81 @@ export default function FocusScreen() {
     onComplete: () => handleEnd(false),
   });
 
+  const pausedRef = useRef(paused);
+  pausedRef.current = paused;
+
   const elapsedProgress = 1 - progress;
 
+  // Timer + session lifecycle only (never depend on BGM prefs).
   useFocusEffect(
     useCallback(() => {
       setTaskId(resolvedTaskId);
       start();
+      void scheduleFocusTimerEnd(durationSeconds);
+
+      const prefs = usePreferencesStore.getState();
+      if (prefs.hydrated) {
+        setSessionBgmTrack(prefs.bgmTrack);
+        setSessionBgmVolume(prefs.bgmVolume);
+      }
+
       return () => {
+        void cancelFocusTimerEnd();
+        void bgmService.stop();
+        setBgmActive(false);
+        setSessionBgmTrack(null);
+        setSessionBgmVolume(null);
         reset();
       };
     }, [durationSeconds, resolvedTaskId]),
   );
+
+  // Hydrate session BGM if prefs load after mount (does not restart timer).
+  useEffect(() => {
+    if (!prefsHydrated || sessionBgmReady) return;
+    setSessionBgmTrack(bgmTrackPref);
+    setSessionBgmVolume(bgmVolumePref);
+  }, [prefsHydrated, sessionBgmReady, bgmTrackPref, bgmVolumePref]);
+
+  // Volume-only updates during focus (no timer / session impact).
+  useEffect(() => {
+    if (!sessionBgmReady || phase !== 'timer') return;
+    void bgmService.setVolume(sessionBgmVolume);
+  }, [sessionBgmVolume, sessionBgmReady, phase]);
+
+  // Play / switch / stop BGM for this focus session only.
+  useEffect(() => {
+    if (!sessionBgmReady || phase !== 'timer') return;
+
+    let cancelled = false;
+    (async () => {
+      if (sessionBgmTrack === 'off') {
+        await bgmService.stop();
+        if (!cancelled) setBgmActive(false);
+        return;
+      }
+
+      await bgmService.setVolume(sessionBgmVolume);
+      await bgmService.play(sessionBgmTrack, { restart: true });
+      if (cancelled) return;
+      if (pausedRef.current) {
+        await bgmService.pause();
+        setBgmActive(false);
+      } else {
+        setBgmActive(true);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [sessionBgmTrack, sessionBgmReady, phase]);
+
+  const persistSessionBgmPrefs = useCallback(async () => {
+    if (!sessionBgmReady) return;
+    await setBgmTrackPref(sessionBgmTrack);
+    await setBgmVolumePref(sessionBgmVolume);
+  }, [sessionBgmReady, sessionBgmTrack, sessionBgmVolume, setBgmTrackPref, setBgmVolumePref]);
 
   // Float + subtle pulse when running
   useEffect(() => {
@@ -138,6 +222,9 @@ export default function FocusScreen() {
     if (submittingRef.current) return;
     submittingRef.current = true;
     setSubmitting(true);
+    void cancelFocusTimerEnd();
+    void bgmService.stop();
+    setBgmActive(false);
 
     const snap = getSnapshot();
     const { payload, localStats, defaultCompletion } = buildSessionTrackingContract({
@@ -171,8 +258,42 @@ export default function FocusScreen() {
       <View style={styles.content}>
         {/* Header */}
         <View style={styles.header}>
-          <Text style={[styles.headerTitle, { color: colors.inkSoft }]}>Flow State · {durationMin}m</Text>
-          {taskTitle ? <Text style={[styles.taskName, { color: colors.ink }]}>{taskTitle}</Text> : null}
+          <View style={styles.headerTopRow}>
+            <View style={styles.headerSpacer} />
+            <TouchableOpacity
+              style={[
+                styles.bgmBtn,
+                {
+                  borderColor: surfaces.dividerStrong,
+                  backgroundColor: bgmActive
+                    ? surfaces.ctaBg
+                    : 'rgba(255,255,255,0.5)',
+                },
+              ]}
+              onPress={() => {
+                play('tap');
+                setShowBgmSheet(true);
+              }}
+              disabled={submitting}
+              activeOpacity={0.85}
+              accessibilityLabel="環境音"
+            >
+              <Text
+                style={[
+                  styles.bgmBtnIcon,
+                  { color: bgmActive ? surfaces.ctaText : colors.inkSoft },
+                ]}
+              >
+                ♪
+              </Text>
+            </TouchableOpacity>
+          </View>
+          <Text style={[styles.headerTitle, { color: colors.inkSoft }]}>
+            Flow State · {durationMin}m
+          </Text>
+          {taskTitle ? (
+            <Text style={[styles.taskName, { color: colors.ink }]}>{taskTitle}</Text>
+          ) : null}
         </View>
 
         {/* Wavy ring + pet + countdown */}
@@ -219,8 +340,16 @@ export default function FocusScreen() {
               submitting && { opacity: 0.65 },
             ]}
             onPress={() => {
-              playToggle(paused); // paused→resume: toggle_on; running→pause: toggle_off
-              paused ? resume() : pause();
+              playToggle(paused);
+              if (paused) {
+                resume();
+                void scheduleFocusTimerEnd(secs);
+                if (sessionBgmTrack !== 'off' && sessionBgmReady) void bgmService.resume();
+              } else {
+                pause();
+                void cancelFocusTimerEnd();
+                void bgmService.pause();
+              }
             }}
             disabled={submitting}
             activeOpacity={0.85}
@@ -290,6 +419,19 @@ export default function FocusScreen() {
           </View>
         </View>
       </Modal>
+
+      <FocusBgmSheet
+        visible={showBgmSheet}
+        track={sessionBgmTrack ?? bgmTrackPref}
+        volume={sessionBgmVolume ?? bgmVolumePref}
+        onTrackChange={setSessionBgmTrack}
+        onVolumeChange={setSessionBgmVolume}
+        onClose={() => {
+          setShowBgmSheet(false);
+          void persistSessionBgmPrefs();
+          setBgmActive(sessionBgmTrack !== 'off' && sessionBgmTrack !== null);
+        }}
+      />
     </View>
   );
 }
@@ -305,6 +447,23 @@ const styles = StyleSheet.create({
     paddingBottom: 10,
     gap: 6,
   },
+  headerTopRow: {
+    width: '100%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    minHeight: 36,
+  },
+  headerSpacer: { flex: 1 },
+  bgmBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  bgmBtnIcon: { fontSize: 18, fontWeight: '600', marginTop: -1 },
   headerTitle: { fontSize: 15, fontWeight: '600' },
   taskName: {
     fontFamily: 'Fraunces_500Medium',

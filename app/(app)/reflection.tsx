@@ -14,6 +14,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { AppBackground } from '@/components/ui/AppBackground';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 import { completeSession, updateTaskProgress } from '@/services/focoService';
+import { notifyTaskCompleted } from '@/lib/notifications';
 import {
   createReflectionSliderStyles,
   createReflectionStyles,
@@ -173,6 +174,11 @@ export default function ReflectionScreen() {
 
       // Update task progress (fire-and-forget — don't block reward)
       if (basePayload.task_id) {
+        const taskTitle =
+          typeof localStats.task_title === 'string' ? localStats.task_title : undefined;
+        if (completionPct >= 100) {
+          void notifyTaskCompleted(taskTitle);
+        }
         updateTaskProgress(basePayload.task_id, completionPct).catch(() => {});
       }
 

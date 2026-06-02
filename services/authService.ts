@@ -1,7 +1,7 @@
 // ─────────────────────────────────────────────
 // Auth Service — Supabase Auth 封裝
 // ─────────────────────────────────────────────
-import { supabase } from '@/lib/supabase';
+import { getCurrentSession, supabase } from '@/lib/supabase';
 
 export const authService = {
   /**
@@ -52,6 +52,7 @@ export const authService = {
       type: 'email',
     });
     if (error) throw error;
+    if (!data.session) throw new Error('Auth session missing after verification. Please resend the code and try again.');
     return data;
   },
 
@@ -61,6 +62,9 @@ export const authService = {
    */
   completeProfile: async (name: string, password: string) => {
     const trimmedName = name.trim();
+    const session = await getCurrentSession();
+    if (!session) throw new Error('Auth session missing. Please verify your email again before setting up your profile.');
+
     const {
       data: { user },
       error: userError,

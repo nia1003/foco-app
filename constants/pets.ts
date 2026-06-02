@@ -18,12 +18,12 @@ export interface Pet {
 
 export const PETS: Pet[] = [
   {
-    id: 'sunion',
+    id: 'chick',
     name: 'chick',
     trait: 'Rhythm & focus',
     accent: '#FACC15', 
     image: require('../assets/pets/chick.png'),
-    upgradeImage: require('../assets/pets/chick.png'), // 請確保有對應的圖片，這裡暫用原圖示範
+    upgradeImage: require('../assets/pets/chick.png'), 
     modelUri: require('../assets/models/chick.glb'),
     upgradeModelUri: require('../assets/models/chick_upgrade.glb'),
     scale: 1.8,
@@ -32,7 +32,7 @@ export const PETS: Pet[] = [
     locked: false,
   },
   {
-    id: 'lily',
+    id: 'shiba',
     name: 'shiba',
     trait: 'Loyal & energetic',
     accent: '#F97316', 
@@ -46,7 +46,7 @@ export const PETS: Pet[] = [
     locked: false,
   },
   {
-    id: 'bean',
+    id: 'cat',
     name: 'cat',
     trait: 'Lazy but smart',
     accent: '#84CC16', 
@@ -60,7 +60,7 @@ export const PETS: Pet[] = [
     locked: false,
   },
   {
-    id: 'fluff',
+    id: 'rabbit',
     name: 'rabbit',
     trait: 'Quick & quiet',
     accent: '#F472B6', 
@@ -74,7 +74,7 @@ export const PETS: Pet[] = [
     locked: false,
   },
   {
-    id: 'stay',
+    id: 'racoon',
     name: 'racoon',
     trait: 'Curious & clever',
     accent: '#A8A29E', 

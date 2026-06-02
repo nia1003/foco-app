@@ -1,6 +1,6 @@
 import { authService } from '@/services/authService';
 import { useAuthStore } from '@/stores/authStore';
-import { supabase } from '@/lib/supabase';
+import { getCurrentSession, supabase } from '@/lib/supabase';
 
 const mockUpsert = jest.fn();
 
@@ -11,6 +11,7 @@ jest.mock('@/lib/supabase', () => ({
   supabase: {
     auth: {
       getUser: jest.fn(),
+      verifyOtp: jest.fn(),
       updateUser: jest.fn(),
       signOut: jest.fn(),
       onAuthStateChange: jest.fn(() => ({
@@ -26,6 +27,9 @@ jest.mock('@/lib/supabase', () => ({
 describe('auth profile flow', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    jest.mocked(getCurrentSession).mockResolvedValue({
+      access_token: 'access-token',
+    } as any);
     jest.mocked(supabase.auth.getUser).mockResolvedValue({
       data: {
         user: {
@@ -68,6 +72,28 @@ describe('auth profile flow', () => {
       { id: 'user-1', email: 'nia@example.com', name: 'Nia' },
       { onConflict: 'id' },
     );
+  });
+
+  it('rejects OTP verification when Supabase does not return an auth session', async () => {
+    jest.mocked(supabase.auth.verifyOtp).mockResolvedValueOnce({
+      data: { user: { id: 'user-1' }, session: null },
+      error: null,
+    } as any);
+
+    await expect(authService.verifyOtp('nia@example.com', '123456')).rejects.toThrow(
+      'Auth session missing after verification',
+    );
+  });
+
+  it('rejects profile setup before updateUser when the auth session is missing', async () => {
+    jest.mocked(getCurrentSession).mockResolvedValueOnce(null);
+
+    await expect(authService.completeProfile('Nia', 'secret123')).rejects.toThrow(
+      'Auth session missing',
+    );
+
+    expect(supabase.auth.updateUser).not.toHaveBeenCalled();
+    expect(mockUpsert).not.toHaveBeenCalled();
   });
 
   it('keeps settings name edits in sync with public users', async () => {

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect } from 'react';
 import {
   ScrollView,
   StyleSheet,
@@ -9,23 +9,44 @@ import {
 import { useSound } from '@/components/SoundProvider';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 import type { AppTheme } from '@/hooks/useAppTheme';
-import { TASK_EMOJI_OPTIONS, TASK_SVG_ICONS } from '@/constants/taskIcons';
-import type { TaskIconValue } from '@/lib/taskIcon';
-import type { TaskIconType } from '@/types';
+import { TASK_SVG_ICONS } from '@/constants/taskIcons';
+import { DEFAULT_TASK_ICON, type TaskIconValue } from '@/lib/taskIcon';
 import { TaskIcon } from '@/components/tasks/TaskIcon';
-
-type Tab = TaskIconType;
 
 interface Props {
   value: TaskIconValue;
   onChange: (icon: TaskIconValue) => void;
   onDone: () => void;
+  accentColor?: string;
+  accentBg?: string;
+  accentBorder?: string;
+  accentText?: string;
 }
 
-export function TaskIconPickerContent({ value, onChange, onDone }: Props) {
+function normalizeIcon(value: TaskIconValue): TaskIconValue {
+  if (value.type === 'svg') return value;
+  return DEFAULT_TASK_ICON;
+}
+
+export function TaskIconPickerContent({
+  value,
+  onChange,
+  onDone,
+  accentColor,
+  accentBg,
+  accentBorder,
+  accentText,
+}: Props) {
   const { play } = useSound();
   const styles = useThemedStyles(createStyles);
-  const [tab, setTab] = useState<Tab>(value.type);
+  const display = normalizeIcon(value);
+
+  useEffect(() => {
+    if (value.type !== 'svg') {
+      onChange(DEFAULT_TASK_ICON);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- normalize legacy emoji once
+  }, []);
 
   const select = (icon: TaskIconValue) => {
     play('tap');
@@ -34,31 +55,13 @@ export function TaskIconPickerContent({ value, onChange, onDone }: Props) {
 
   return (
     <View>
-      <Text style={styles.title}>Choose task icon</Text>
+      <Text style={styles.title}>Choose icon</Text>
 
       <View style={styles.preview}>
         <Text style={styles.previewLabel}>Preview</Text>
         <View style={styles.previewIcon}>
-          <TaskIcon icon={value} size={32} />
+          <TaskIcon icon={display} size={32} />
         </View>
-      </View>
-
-      <View style={styles.tabs}>
-        {(['emoji', 'svg'] as Tab[]).map((t) => (
-          <TouchableOpacity
-            key={t}
-            style={[styles.tab, tab === t && styles.tabActive]}
-            onPress={() => {
-              play('tap');
-              setTab(t);
-            }}
-            activeOpacity={0.8}
-          >
-            <Text style={[styles.tabText, tab === t && styles.tabTextActive]}>
-              {t === 'emoji' ? 'Emoji' : 'Icons'}
-            </Text>
-          </TouchableOpacity>
-        ))}
       </View>
 
       <ScrollView
@@ -67,42 +70,35 @@ export function TaskIconPickerContent({ value, onChange, onDone }: Props) {
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
-        {tab === 'emoji'
-          ? TASK_EMOJI_OPTIONS.map((em) => {
-              const active = value.type === 'emoji' && value.value === em;
-              return (
-                <TouchableOpacity
-                  key={em}
-                  style={[styles.cell, active && styles.cellActive]}
-                  onPress={() => select({ type: 'emoji', value: em })}
-                  activeOpacity={0.75}
-                >
-                  <Text style={styles.cellEmoji}>{em}</Text>
-                </TouchableOpacity>
-              );
-            })
-          : TASK_SVG_ICONS.map(({ id }) => {
-              const active = value.type === 'svg' && value.value === id;
-              const preview: TaskIconValue = { type: 'svg', value: id };
-              return (
-                <TouchableOpacity
-                  key={id}
-                  style={[styles.cell, active && styles.cellActive]}
-                  onPress={() => select({ type: 'svg', value: id })}
-                  activeOpacity={0.75}
-                >
-                  <TaskIcon icon={preview} size={22} />
-                </TouchableOpacity>
-              );
-            })}
+        {TASK_SVG_ICONS.map(({ id }) => {
+          const active = display.type === 'svg' && display.value === id;
+          const preview: TaskIconValue = { type: 'svg', value: id };
+          return (
+            <TouchableOpacity
+              key={id}
+              style={[
+                styles.cell,
+                active && styles.cellActive,
+                active && accentBg ? { backgroundColor: accentBg } : null,
+                active && accentBorder ? { borderColor: accentBorder } : null,
+              ]}
+              onPress={() => select(preview)}
+              activeOpacity={0.75}
+            >
+              <TaskIcon icon={preview} size={22} />
+            </TouchableOpacity>
+          );
+        })}
       </ScrollView>
 
       <TouchableOpacity
-        style={styles.doneBtn}
+        style={[styles.doneBtn, accentColor ? { backgroundColor: accentColor } : null]}
         onPress={onDone}
         activeOpacity={0.85}
       >
-        <Text style={styles.doneBtnText}>Done</Text>
+        <Text style={[styles.doneBtnText, accentText ? { color: accentText } : null]}>
+          Done
+        </Text>
       </TouchableOpacity>
     </View>
   );
@@ -141,27 +137,7 @@ function createStyles({ colors, surfaces }: AppTheme) {
       borderWidth: 0.5,
       borderColor: surfaces.dividerStrong,
     },
-    tabs: {
-      flexDirection: 'row',
-      gap: 8,
-      marginBottom: 12,
-    },
-    tab: {
-      flex: 1,
-      paddingVertical: 10,
-      borderRadius: 12,
-      alignItems: 'center',
-      backgroundColor: surfaces.modalInsetBg,
-      borderWidth: 0.5,
-      borderColor: surfaces.dividerStrong,
-    },
-    tabActive: {
-      backgroundColor: surfaces.pillActiveBg,
-      borderColor: surfaces.pillActiveBorder,
-    },
-    tabText: { fontSize: 13, fontWeight: '600', color: colors.inkSoft },
-    tabTextActive: { color: colors.ink },
-    gridScroll: { maxHeight: 280 },
+    gridScroll: { maxHeight: 300 },
     grid: {
       flexDirection: 'row',
       flexWrap: 'wrap',
@@ -182,7 +158,6 @@ function createStyles({ colors, surfaces }: AppTheme) {
       borderWidth: 1.5,
       borderColor: colors.pinkText,
     },
-    cellEmoji: { fontSize: 22 },
     doneBtn: {
       marginTop: 14,
       paddingVertical: 14,

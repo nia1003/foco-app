@@ -9,7 +9,7 @@ import {
   type FocusTrackingSessionInput,
 } from '@/lib/focusTrackingReadModel';
 import { calculateQualityScore } from '@/lib/sessionScoring';
-import type { SessionPayload, SessionResult, FocoPet, Task, SessionRecord, DayData, SessionSummary, TaskCategory } from '@/types';
+import type { SessionPayload, SessionResult, FocoPet, Task, SessionRecord, DayData, SessionSummary, TaskCategory, LeaderboardEntry, LeaderboardPeriod, LeaderboardSettings } from '@/types';
 
 // ── 等級門檻（index = level - 1）────────────────
 const XP_THRESHOLDS = [0, 100, 250, 500, 900];
@@ -239,11 +239,9 @@ export async function createTask(
     title,
     duration_min: durationMin,
     category,
+    icon_type: options?.icon_type ?? 'svg',
+    icon_value: options?.icon_value ?? 'target',
   };
-  if (options?.icon_type && options?.icon_value) {
-    row.icon_type = options.icon_type;
-    row.icon_value = options.icon_value;
-  }
   if (options?.memo) {
     row.memo = options.memo;
   }
@@ -490,4 +488,72 @@ export async function getWeekSessions(userId: string, weekStart: string): Promis
   }
 
   return result;
+}
+
+// ── getFocusLeaderboard — 本日／本週專注時間排行（RPC）──
+export async function getFocusLeaderboard(
+  period: LeaderboardPeriod,
+): Promise<LeaderboardEntry[]> {
+  const { data, error } = await supabase.rpc('get_focus_leaderboard', {
+    p_period: period,
+  });
+  if (error) throw error;
+
+  return (data ?? []).map(
+    (row: {
+      rank: number;
+      user_id: string;
+      display_name: string | null;
+      focus_seconds?: number;
+      focus_minutes: number;
+      session_count: number;
+      is_anonymous?: boolean;
+      total_xp?: number;
+    }) => {
+      const focusSeconds = Number(
+        row.focus_seconds ?? (Number(row.focus_minutes ?? 0) * 60),
+      );
+      return {
+        rank: Number(row.rank),
+        user_id: row.user_id,
+        display_name:
+          row.is_anonymous
+            ? `使用者 No.${Number(row.rank)}`
+            : (row.display_name?.trim() || 'User'),
+        focus_seconds: focusSeconds,
+        focus_minutes: Number(row.focus_minutes ?? Math.floor(focusSeconds / 60)),
+        session_count: Number(row.session_count ?? 0),
+        is_anonymous: Boolean(row.is_anonymous),
+      };
+    },
+  );
+}
+
+export async function getLeaderboardSettings(
+  userId: string,
+): Promise<LeaderboardSettings> {
+  const { data, error } = await supabase
+    .from('users')
+    .select('leaderboard_anonymous')
+    .eq('id', userId)
+    .maybeSingle();
+
+  if (error) throw error;
+
+  return {
+    anonymous: data?.leaderboard_anonymous ?? false,
+  };
+}
+
+export async function updateLeaderboardSettings(
+  userId: string,
+  patch: Partial<LeaderboardSettings>,
+): Promise<void> {
+  const row: Record<string, unknown> = {
+    leaderboard_opt_in: true,
+  };
+  if (patch.anonymous !== undefined) row.leaderboard_anonymous = patch.anonymous;
+
+  const { error } = await supabase.from('users').update(row).eq('id', userId);
+  if (error) throw error;
 }

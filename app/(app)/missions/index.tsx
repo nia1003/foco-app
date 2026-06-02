@@ -18,6 +18,7 @@ import { useFocusLaunch } from '@/hooks/useFocusLaunch';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 import { useAppTheme } from '@/hooks/useAppTheme';
 import type { FocusQuickSetupValue } from '@/components/home/FocusQuickSetup';
+import { DEFAULT_TASK_ICON_ID } from '@/constants/taskIcons';
 import { deleteTask } from '@/services/focoService';
 import { mockPets } from '@/data/mockData';
 import { AddTaskModal } from '@/components/tasks/AddTaskModal';
@@ -126,8 +127,8 @@ export default function MissionsScreen() {
   const buildSetup = (partial: Partial<FocusQuickSetupValue>): FocusQuickSetupValue => ({
     taskMode: 'none',
     selectedTaskId: null,
-    newIconType: 'emoji',
-    newIcon: '📌',
+    newIconType: 'svg',
+    newIcon: DEFAULT_TASK_ICON_ID,
     newTitle: '',
     newMemo: '',
     selectedPetId: activePet?.id ?? modalPets[0]?.id ?? null,
@@ -200,14 +201,6 @@ export default function MissionsScreen() {
 
         {/* Task list */}
         <Text style={s.sectionLabel}>my tasks</Text>
-
-        {tabTasks.length === 0 && (
-          <View style={[s.taskCard, s.emptyCard]}>
-            <Text style={s.emptyText}>
-              No {tab === 'task' ? 'deadline' : 'daily'} tasks yet.
-            </Text>
-          </View>
-        )}
 
         {tabTasks.length > 0 && (
           <View style={s.taskGrid}>
