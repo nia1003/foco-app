@@ -900,18 +900,6 @@ export default function HomeScreen() {
 
             {/* Tab bar lives INSIDE the dark card — slides with it.
                 Home stays inline; Tasks + Stats navigate to the real pink screens. */}
-            <EmbeddedTabBar
-              active={activePage2Tab}
-              onPress={(tab) => {
-                if (tab === 'tasks') {
-                  router.push('/(app)/missions' as any);
-                } else if (tab === 'stats') {
-                  router.push('/(app)/stats' as any);
-                } else {
-                  setActivePage2Tab(tab);
-                }
-              }}
-            />
           </View>{/* /PAGE 2 */}
 
         </Reanimated.View>
