@@ -329,7 +329,8 @@ export default function HomeScreen() {
                         delayLongPress={500}
                         activeOpacity={0.9}
                       >
-                        {isFocused && <PetRenderer pet={def} size={460} interactive={false} level={petLevel} />}
+                        {isFocused && <PetRenderer pet={def} size={460} interactive={false} level={petLevel} scaleMultiplier={1.0} />}
+
                       </TouchableOpacity>
                     </Animated.View>
                   );
@@ -395,7 +396,7 @@ export default function HomeScreen() {
                 </>
               )}
             </Reanimated.ScrollView>
-            <EmbeddedTabBar active={activePage2Tab} onPress={(tab) => { if (tab === 'tasks') { router.push('/(app)/missions' as any); } else if (tab === 'stats') { router.push('/(app)/stats' as any); } else { setActivePage2Tab(tab); } }} />
+            <EmbeddedTabBar active={activePage2Tab} onPress={(tab) => { if (tab === 'tasks') { router.push('/(app)/missions/index' as any); } else if (tab === 'stats') { router.push('/(app)/stats' as any); } else { setActivePage2Tab(tab); } }} />
           </View>
         </Reanimated.View>
       </GestureDetector>

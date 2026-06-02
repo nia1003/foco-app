@@ -1,50 +1,40 @@
-import React, { Suspense, useRef, useState, useEffect } from 'react';
+import React, { Suspense, useRef, useState, useCallback, useEffect } from 'react';
 import { Image, View, StyleProp, ViewStyle, StyleSheet } from 'react-native';
 import { Canvas, useFrame } from '@react-three/fiber';
-import { useGLTF } from '@react-three/drei';
-import { useAssets } from 'expo-asset';
 import type { Pet } from '@/constants/pets';
 
-function GLTFModel({ uri, scale = 1, rotation = [0, 0, 0], position = [0, -1, 0], onLoad }: any) {
-  const [assets, error] = useAssets([uri]);
-
-  if (error) {
-    console.error("Model load error:", error);
-    return null;
-  }
-  if (!assets) return null;
-
-  return (
-    <GLTFModelLoaded 
-      uri={assets[0].localUri || assets[0].uri} 
-      scale={scale} 
-      rotation={rotation} 
-      position={position} 
-      onLoad={onLoad}
-    />
-  );
+// 加入 setTimeout 緩衝，防止 React 無限迴圈報錯
+function ModelLoadNotifier({ onLoaded }: { onLoaded: () => void }) {
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      onLoaded();
+    }, 50);
+    return () => clearTimeout(timer);
+  }, [onLoaded]);
+  return null;
 }
 
-function GLTFModelLoaded({ uri, scale, rotation, position, onLoad }: any) {
-  const { scene } = useGLTF(uri as string) as any;
+// 負責處理 3D 模型呼吸與上下浮動動畫的包裝元件
+function FloatingWrapper({ children, position, scale, rotation }: any) {
   const groupRef = useRef<any>(null);
-
-  useEffect(() => {
-    if (scene && onLoad) {
-      onLoad();
-    }
-  }, [scene, onLoad]);
 
   useFrame((state) => {
     if (groupRef.current) {
       const floatOffset = Math.sin(state.clock.elapsedTime * 3) * 0.06;
-      groupRef.current.position.y = position[1] + floatOffset;
+      groupRef.current.position.y = (position?.[1] || 0) + floatOffset;
     }
   });
 
+  const safeScale = typeof scale === 'number' ? [scale, scale, scale] : (scale || [1, 1, 1]);
+
   return (
-    <group ref={groupRef} position={position}>
-      <primitive key={uri} object={scene} scale={scale} rotation={rotation} dispose={null} />
+    <group 
+      ref={groupRef} 
+      position={position || [0, 0, 0]} 
+      scale={safeScale} 
+      rotation={rotation || [0, 0, 0]}
+    >
+      {children}
     </group>
   );
 }
@@ -60,53 +50,60 @@ interface PetRendererProps {
 }
 
 export function PetRenderer({ 
-  pet, 
-  size, 
-  interactive = true, 
-  style, 
-  force2D = false, 
-  level = 1, 
-  scaleMultiplier = 1
+  pet, size, interactive = true, style, force2D = false, level = 1, scaleMultiplier = 1
 }: PetRendererProps) {
-  const [modelLoaded, setModelLoaded] = useState(false);
   
   const isEvolved = level >= 5;
-  const activeModelUri = (isEvolved && pet.upgradeModelUri) ? pet.upgradeModelUri : pet.modelUri;
   const activeImage = (isEvolved && pet.upgradeImage) ? pet.upgradeImage : pet.image;
+  const ActiveModelComponent = (isEvolved && pet.UpgradeModelComponent) ? pet.UpgradeModelComponent : pet.ModelComponent;
 
+  // 追蹤 3D 是否載入完畢
+  const [isModelReady, setIsModelReady] = useState(false);
+
+  // 當切換寵物或升級時，立刻重置為未載入狀態，防止舊寵物殘影
   useEffect(() => {
-    setModelLoaded(false);
-  }, [activeModelUri]);
+    setIsModelReady(false);
+  }, [pet.id, level]);
 
-  if (!force2D) {
-    if (pet.CustomComponent) {
-      const PetComponent = pet.CustomComponent;
-      return (
-        <View style={[{ width: size, height: size }, style]}>
-          <PetComponent size={size} color={pet.accent} interactive={interactive} />
-        </View>
-      );
-    }
+  const handleModelLoaded = useCallback(() => {
+    setIsModelReady(true);
+  }, []);
 
-    if (activeModelUri) {
-      const finalScale = (pet.scale || 1) * scaleMultiplier;
+  if (!force2D && ActiveModelComponent) {
+    const finalScale = (pet.scale || 1) * scaleMultiplier;
 
-      return (
-        <View style={[{ width: size, height: size, justifyContent: 'center', alignItems: 'center' }, style]}>
-          {!modelLoaded && (
-            <View style={[StyleSheet.absoluteFill, { justifyContent: 'center', alignItems: 'center' }]}>
-              {/* 將百分比改為使用傳入的 size 計算絕對數值，徹底防止圖片過大 */}
-              <Image
-                source={activeImage}
-                style={{ width: size * 0.4, height: size * 0.4, opacity: 0.2 }}
-                resizeMode="contain"
-              />
-            </View>
-          )}
+    return (
+      <View style={[{ width: size, height: size, justifyContent: 'center', alignItems: 'center' }, style]}>
+        
+        {/* 1. 2D 實體替身圖層 */}
+        {!isModelReady && (
+          <View style={[StyleSheet.absoluteFill, { justifyContent: 'center', alignItems: 'center', zIndex: 10 }]}>
+            <Image
+              // 給 2D 替身加上唯一的 key，防止 RN 快取上一張圖片
+              key={`placeholder-${pet.id}-${level}`}
+              source={activeImage}
+              style={{ width: size * 0.5, height: size * 0.5 }} 
+              resizeMode="contain"
+            />
+          </View>
+        )}
+
+        {/* 2. 3D 畫布容器層 */}
+        <View 
+          style={{ 
+            position: 'absolute', 
+            width: isModelReady ? '100%' : 0, 
+            height: isModelReady ? '100%' : 0, 
+            overflow: 'hidden',
+            zIndex: 1 
+          }}
+        >
           <Canvas 
-            dpr={[1, 1.5]} 
+            dpr={1} 
             gl={{ antialias: false, powerPreference: "high-performance" }}
-            style={{ position: 'absolute', width: '100%', height: '100%' }}
+            // 給 Canvas 加上唯一的 key
+            key={`canvas-${pet.id}-${level}`}
+            style={{ width: '100%', height: '100%' }}
             camera={{ position: [0, 2, 6], fov: 45 }}
           >
             <ambientLight intensity={3} />
@@ -114,23 +111,22 @@ export function PetRenderer({
             <directionalLight position={[-10, 10, -10]} intensity={1.0} />
             
             <Suspense fallback={null}>
-              <GLTFModel 
-                uri={activeModelUri} 
-                scale={finalScale} 
-                rotation={pet.rotation} 
-                position={pet.position} 
-                onLoad={() => setModelLoaded(true)}
-              />
+              <ModelLoadNotifier onLoaded={handleModelLoaded} />
+              <FloatingWrapper position={pet.position} scale={finalScale} rotation={pet.rotation}>
+                <ActiveModelComponent key={`model-${pet.id}`} />
+              </FloatingWrapper>
             </Suspense>
           </Canvas>
         </View>
-      );
-    }
+
+      </View>
+    );
   }
 
+  // 純 2D 備用方案
   return (
     <View style={[{ width: size, height: size, justifyContent: 'center', alignItems: 'center' }, style]}>
-      <Image source={activeImage} style={{ width: '100%', height: '100%' }} resizeMode="contain" />
+      <Image key={`2d-${pet.id}-${level}`} source={activeImage} style={{ width: size * 0.8, height: size * 0.8 }} resizeMode="contain" />
     </View>
   );
 }
