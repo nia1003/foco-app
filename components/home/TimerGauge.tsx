@@ -7,11 +7,12 @@ const MAX_VAL = 60;
 const STEP = 5;
 
 const SCREEN_W  = Dimensions.get('window').width;
-const SVG_W     = Math.min(280, SCREEN_W - 80);
-const SVG_H     = 148;
+const SVG_W     = Math.min(310, SCREEN_W - 52);
+const SVG_H     = 164;
 const R         = SVG_W * 0.43;
 const CX        = SVG_W / 2;
 const CY        = SVG_H + R * 0.06; // arc centre sits just below SVG bottom
+const DRAG_SENSITIVITY = 1.35;
 
 function valToRad(v: number): number {
   const pct = (v - MIN_VAL) / (MAX_VAL - MIN_VAL);
@@ -65,7 +66,7 @@ export function TimerGauge({
       },
       onPanResponderMove: (_, gs) => {
         const dx    = gs.moveX - dragStart.current.x;
-        const pxPer = (SVG_W * 0.82) / ((MAX_VAL - MIN_VAL) / STEP);
+        const pxPer = ((SVG_W * 0.82) / ((MAX_VAL - MIN_VAL) / STEP)) * DRAG_SENSITIVITY;
         const steps = Math.round(dx / pxPer);
         const raw   = dragStart.current.val + steps * STEP;
         const snap  = Math.max(MIN_VAL, Math.min(MAX_VAL, Math.round(raw / STEP) * STEP));
@@ -137,8 +138,8 @@ export function TimerGauge({
 
   // ── Red pointer bar (radially oriented on the arc) ──────────────
   const pRad   = valToRad(value);
-  const pOuter = pt(pRad, R + 9);
-  const pInner = pt(pRad, R - 9);
+  const pOuter = pt(pRad, R + 14);
+  const pInner = pt(pRad, R - 14);
 
   return (
     <View style={styles.container}>
@@ -151,7 +152,7 @@ export function TimerGauge({
             x1={pInner.x.toFixed(1)} y1={pInner.y.toFixed(1)}
             x2={pOuter.x.toFixed(1)} y2={pOuter.y.toFixed(1)}
             stroke="#E53E3E"
-            strokeWidth={4.5}
+            strokeWidth={8}
             strokeLinecap="round"
           />
         </Svg>

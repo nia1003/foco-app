@@ -63,7 +63,7 @@ export function createMissionGridStyles({ colors, surfaces, screenBg }: AppTheme
 
     taskCard: {
       width: '48%',
-      height: 135,
+      height: 165,
       backgroundColor: surfaces.panelBg,
       borderRadius: 16,
       borderWidth: 1,
