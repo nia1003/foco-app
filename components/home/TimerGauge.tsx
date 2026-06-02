@@ -1,5 +1,5 @@
-import React, { useRef } from 'react';
-import { Dimensions, PanResponder, StyleSheet, Text, View } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { Dimensions, PanResponder, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import Svg, { Line, Path } from 'react-native-svg';
 
 const MIN_VAL = 5;
@@ -7,11 +7,12 @@ const MAX_VAL = 60;
 const STEP = 5;
 
 const SCREEN_W  = Dimensions.get('window').width;
-const SVG_W     = Math.min(280, SCREEN_W - 80);
-const SVG_H     = 148;
+const SVG_W     = Math.min(310, SCREEN_W - 52);
+const SVG_H     = 164;
 const R         = SVG_W * 0.43;
 const CX        = SVG_W / 2;
 const CY        = SVG_H + R * 0.06; // arc centre sits just below SVG bottom
+const DRAG_SENSITIVITY = 1.35;
 
 function valToRad(v: number): number {
   const pct = (v - MIN_VAL) / (MAX_VAL - MIN_VAL);
@@ -27,9 +28,20 @@ interface Props {
   onChange: (v: number) => void;
   onDragStart?: () => void;
   onDragEnd?: () => void;
+  onInputFocus?: () => void;
+  onInputBlur?: () => void;
 }
 
-export function TimerGauge({ value, onChange, onDragStart, onDragEnd }: Props) {
+export function TimerGauge({
+  value,
+  onChange,
+  onDragStart,
+  onDragEnd,
+  onInputFocus,
+  onInputBlur,
+}: Props) {
+  const [editing, setEditing] = useState(false);
+  const [inputText, setInputText] = useState(String(value));
   const valueRef      = useRef(value);
   valueRef.current    = value;
   const onChangeRef   = useRef(onChange);
@@ -38,6 +50,10 @@ export function TimerGauge({ value, onChange, onDragStart, onDragEnd }: Props) {
   onStartRef.current  = onDragStart;
   const onEndRef      = useRef(onDragEnd);
   onEndRef.current    = onDragEnd;
+  const onInputFocusRef = useRef(onInputFocus);
+  onInputFocusRef.current = onInputFocus;
+  const onInputBlurRef = useRef(onInputBlur);
+  onInputBlurRef.current = onInputBlur;
   const dragStart     = useRef({ x: 0, val: value });
 
   const pan = useRef(
@@ -50,7 +66,7 @@ export function TimerGauge({ value, onChange, onDragStart, onDragEnd }: Props) {
       },
       onPanResponderMove: (_, gs) => {
         const dx    = gs.moveX - dragStart.current.x;
-        const pxPer = (SVG_W * 0.82) / ((MAX_VAL - MIN_VAL) / STEP);
+        const pxPer = ((SVG_W * 0.82) / ((MAX_VAL - MIN_VAL) / STEP)) * DRAG_SENSITIVITY;
         const steps = Math.round(dx / pxPer);
         const raw   = dragStart.current.val + steps * STEP;
         const snap  = Math.max(MIN_VAL, Math.min(MAX_VAL, Math.round(raw / STEP) * STEP));
@@ -60,6 +76,40 @@ export function TimerGauge({ value, onChange, onDragStart, onDragEnd }: Props) {
       onPanResponderTerminate: () => { onEndRef.current?.(); },
     }),
   ).current;
+
+  useEffect(() => {
+    if (!editing) setInputText(String(value));
+  }, [editing, value]);
+
+  const parseAndClamp = (text: string) => {
+    const parsed = parseInt(text, 10);
+    if (!Number.isNaN(parsed)) {
+      return Math.max(MIN_VAL, Math.min(MAX_VAL, parsed));
+    }
+    return null;
+  };
+
+  const handleInputChange = (text: string) => {
+    setInputText(text);
+    const next = parseAndClamp(text);
+    if (next !== null && next !== valueRef.current) {
+      onChangeRef.current(next);
+    }
+  };
+
+  const commitInput = () => {
+    const next = parseAndClamp(inputText);
+    if (next !== null) onChangeRef.current(next);
+    else setInputText(String(valueRef.current));
+    setEditing(false);
+    onInputBlurRef.current?.();
+  };
+
+  const beginEditing = () => {
+    setInputText(String(valueRef.current));
+    setEditing(true);
+    onInputFocusRef.current?.();
+  };
 
   // ── Arc track ──────────────────────────────────────────────────
   const arcL    = pt(Math.PI, R);
@@ -88,27 +138,45 @@ export function TimerGauge({ value, onChange, onDragStart, onDragEnd }: Props) {
 
   // ── Red pointer bar (radially oriented on the arc) ──────────────
   const pRad   = valToRad(value);
-  const pOuter = pt(pRad, R + 9);
-  const pInner = pt(pRad, R - 9);
+  const pOuter = pt(pRad, R + 14);
+  const pInner = pt(pRad, R - 14);
 
   return (
-    <View style={styles.container} {...pan.panHandlers}>
+    <View style={styles.container}>
       {/* Semicircular dial */}
-      <Svg width={SVG_W} height={SVG_H}>
-        <Path d={arcPath} fill="none" stroke="#e4e4e4" strokeWidth={1.5} />
-        {ticks}
-        <Line
-          x1={pInner.x.toFixed(1)} y1={pInner.y.toFixed(1)}
-          x2={pOuter.x.toFixed(1)} y2={pOuter.y.toFixed(1)}
-          stroke="#E53E3E"
-          strokeWidth={4.5}
-          strokeLinecap="round"
-        />
-      </Svg>
+      <View style={styles.gaugeSurface} {...(!editing ? pan.panHandlers : {})}>
+        <Svg width={SVG_W} height={SVG_H}>
+          <Path d={arcPath} fill="none" stroke="#e4e4e4" strokeWidth={1.5} />
+          {ticks}
+          <Line
+            x1={pInner.x.toFixed(1)} y1={pInner.y.toFixed(1)}
+            x2={pOuter.x.toFixed(1)} y2={pOuter.y.toFixed(1)}
+            stroke="#E53E3E"
+            strokeWidth={8}
+            strokeLinecap="round"
+          />
+        </Svg>
+      </View>
 
       {/* Number centred lower inside arc bowl */}
-      <View style={styles.numOverlay} pointerEvents="none">
-        <Text style={styles.num}>{value}</Text>
+      <View style={styles.numOverlay} pointerEvents="box-none">
+        {editing ? (
+          <TextInput
+            style={styles.numInput}
+            value={inputText}
+            onChangeText={handleInputChange}
+            keyboardType="number-pad"
+            autoFocus
+            selectTextOnFocus
+            maxLength={3}
+            onBlur={commitInput}
+            onSubmitEditing={commitInput}
+          />
+        ) : (
+          <Pressable onPress={beginEditing} hitSlop={8}>
+            <Text style={styles.num}>{value}</Text>
+          </Pressable>
+        )}
         <Text style={styles.unit}>MIN</Text>
       </View>
     </View>
@@ -118,6 +186,10 @@ export function TimerGauge({ value, onChange, onDragStart, onDragEnd }: Props) {
 const styles = StyleSheet.create({
   container: {
     backgroundColor: 'transparent',
+    alignItems: 'center',
+    width: '100%',
+  },
+  gaugeSurface: {
     alignItems: 'center',
     width: '100%',
   },
@@ -134,6 +206,18 @@ const styles = StyleSheet.create({
     color: '#111111',
     lineHeight: 58,
     letterSpacing: -2,
+  },
+  numInput: {
+    fontSize: 54,
+    fontWeight: '800',
+    color: '#111111',
+    lineHeight: 58,
+    letterSpacing: -2,
+    minWidth: 96,
+    textAlign: 'center',
+    padding: 0,
+    borderBottomWidth: 2,
+    borderBottomColor: '#111111',
   },
   unit: {
     fontSize: 11,

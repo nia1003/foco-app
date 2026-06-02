@@ -4,7 +4,7 @@
 // ─────────────────────────────────────────────
 import { clearLocalSupabaseSession, getCurrentSession, supabase } from '@/lib/supabase';
 import { calculateQualityScore } from '@/lib/sessionScoring';
-import type { SessionPayload, SessionResult, FocoPet, Task, SessionRecord, DayData, SessionSummary, TaskCategory } from '@/types';
+import type { SessionPayload, SessionResult, FocoPet, Task, SessionRecord, DayData, SessionSummary, TaskCategory, LeaderboardEntry, LeaderboardPeriod, LeaderboardSettings } from '@/types';
 
 // ── 等級門檻（index = level - 1）────────────────
 const XP_THRESHOLDS = [0, 100, 250, 500, 900];
@@ -171,7 +171,7 @@ function calcStreak(endedAtList: string[]): number {
 
 // ── getTasks ──────────────────────────────────
 export async function getTasks(userId: string): Promise<{ tasks: Task[] }> {
-  const baseSelect = 'id, user_id, title, duration_min, status, category, created_at, icon_type, icon_value, completion_percent';
+  const baseSelect = 'id, user_id, title, duration_min, status, category, created_at, icon_type, icon_value, completion_percent, deadline_at';
   let { data, error }: { data: unknown[] | null; error: any } = await supabase
     .from('tasks')
     .select(`${baseSelect}, memo`)
@@ -209,6 +209,7 @@ export async function createTask(
     icon_type?: 'emoji' | 'svg';
     icon_value?: string;
     memo?: string;
+    deadline_at?: string | null;
   },
 ): Promise<Task> {
   const category = options?.category ?? 'task';
@@ -217,13 +218,14 @@ export async function createTask(
     title,
     duration_min: durationMin,
     category,
+    icon_type: options?.icon_type ?? 'svg',
+    icon_value: options?.icon_value ?? 'target',
   };
-  if (options?.icon_type && options?.icon_value) {
-    row.icon_type = options.icon_type;
-    row.icon_value = options.icon_value;
-  }
   if (options?.memo) {
     row.memo = options.memo;
+  }
+  if (options?.deadline_at !== undefined) {
+    row.deadline_at = options.deadline_at;
   }
 
   let { data, error } = await supabase
@@ -257,6 +259,7 @@ export async function updateTask(
     icon_type?: 'emoji' | 'svg' | null;
     icon_value?: string | null;
     memo?: string | null;
+    deadline_at?: string | null;
   },
 ): Promise<Task> {
   const row: Record<string, unknown> = {};
@@ -267,6 +270,7 @@ export async function updateTask(
   if (updates.icon_type !== undefined) row.icon_type = updates.icon_type;
   if (updates.icon_value !== undefined) row.icon_value = updates.icon_value;
   if (updates.memo !== undefined) row.memo = updates.memo;
+  if (updates.deadline_at !== undefined) row.deadline_at = updates.deadline_at;
 
   let { data, error } = await supabase
     .from('tasks')
@@ -314,6 +318,59 @@ export async function deleteTask(taskId: string): Promise<void> {
     .update({ status: 'deleted' })
     .eq('id', taskId);
   if (error) throw error;
+}
+
+// ── fetchHomeStats — Home 頁面三格統計數據 ──────────
+export interface HomeStats {
+  sessionsThisWeek: number;
+  focusTimeToday: number;  // minutes
+  streakDays: number;
+}
+
+export async function fetchHomeStats(userId: string): Promise<HomeStats> {
+  // Figure out this week's Monday (ISO week: Mon=0)
+  const now = new Date();
+  const dayOfWeek = now.getDay(); // 0=Sun,1=Mon,...6=Sat
+  const daysFromMon = (dayOfWeek + 6) % 7;
+  const monday = new Date(now);
+  monday.setDate(now.getDate() - daysFromMon);
+  monday.setHours(0, 0, 0, 0);
+
+  const todayStart = new Date(now);
+  todayStart.setHours(0, 0, 0, 0);
+
+  // Fetch all sessions since Monday (includes today)
+  const { data, error } = await supabase
+    .from('sessions')
+    .select('actual_duration, ended_at')
+    .eq('user_id', userId)
+    .gte('ended_at', monday.toISOString())
+    .order('ended_at', { ascending: false });
+
+  if (error) throw error;
+
+  const rows = (data ?? []) as { actual_duration: number; ended_at: string }[];
+
+  // Sessions this week
+  const sessionsThisWeek = rows.length;
+
+  // Focus time today (seconds → minutes)
+  const todayIso = todayStart.toISOString();
+  const focusTodaySec = rows
+    .filter((r) => r.ended_at >= todayIso)
+    .reduce((sum, r) => sum + (r.actual_duration ?? 0), 0);
+  const focusTimeToday = Math.round(focusTodaySec / 60);
+
+  // Streak days — fetch all sessions to calculate full streak
+  const { data: allData } = await supabase
+    .from('sessions')
+    .select('ended_at')
+    .eq('user_id', userId)
+    .order('ended_at', { ascending: false });
+
+  const streakDays = calcStreak(((allData ?? []) as { ended_at: string }[]).map((r) => r.ended_at));
+
+  return { sessionsThisWeek, focusTimeToday, streakDays };
 }
 
 // ── getCalendarData — 取得某月每天的 session 數量 ──
@@ -410,4 +467,72 @@ export async function getWeekSessions(userId: string, weekStart: string): Promis
   }
 
   return result;
+}
+
+// ── getFocusLeaderboard — 本日／本週專注時間排行（RPC）──
+export async function getFocusLeaderboard(
+  period: LeaderboardPeriod,
+): Promise<LeaderboardEntry[]> {
+  const { data, error } = await supabase.rpc('get_focus_leaderboard', {
+    p_period: period,
+  });
+  if (error) throw error;
+
+  return (data ?? []).map(
+    (row: {
+      rank: number;
+      user_id: string;
+      display_name: string | null;
+      focus_seconds?: number;
+      focus_minutes: number;
+      session_count: number;
+      is_anonymous?: boolean;
+      total_xp?: number;
+    }) => {
+      const focusSeconds = Number(
+        row.focus_seconds ?? (Number(row.focus_minutes ?? 0) * 60),
+      );
+      return {
+        rank: Number(row.rank),
+        user_id: row.user_id,
+        display_name:
+          row.is_anonymous
+            ? `使用者 No.${Number(row.rank)}`
+            : (row.display_name?.trim() || 'User'),
+        focus_seconds: focusSeconds,
+        focus_minutes: Number(row.focus_minutes ?? Math.floor(focusSeconds / 60)),
+        session_count: Number(row.session_count ?? 0),
+        is_anonymous: Boolean(row.is_anonymous),
+      };
+    },
+  );
+}
+
+export async function getLeaderboardSettings(
+  userId: string,
+): Promise<LeaderboardSettings> {
+  const { data, error } = await supabase
+    .from('users')
+    .select('leaderboard_anonymous')
+    .eq('id', userId)
+    .maybeSingle();
+
+  if (error) throw error;
+
+  return {
+    anonymous: data?.leaderboard_anonymous ?? false,
+  };
+}
+
+export async function updateLeaderboardSettings(
+  userId: string,
+  patch: Partial<LeaderboardSettings>,
+): Promise<void> {
+  const row: Record<string, unknown> = {
+    leaderboard_opt_in: true,
+  };
+  if (patch.anonymous !== undefined) row.leaderboard_anonymous = patch.anonymous;
+
+  const { error } = await supabase.from('users').update(row).eq('id', userId);
+  if (error) throw error;
 }

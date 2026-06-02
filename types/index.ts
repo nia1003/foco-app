@@ -144,6 +144,7 @@ export interface Task {
   emoji?: string;
   memo?: string;
   taskType?: 'daily' | 'deadline';
+  deadline_at?: string | null;  // ISO timestamptz — optional due date for 'task' category
 }
 
 // sessions table（歷史清單用）
@@ -225,6 +226,23 @@ export interface TimerSnapshot {
   leftAppTotalSec: number;
   taskId: string | null;
   events: SessionEvent[];    // 個別事件時間軸
+}
+
+// ── Leaderboard ───────────────────────────────
+export type LeaderboardPeriod = 'day' | 'week';
+
+export interface LeaderboardEntry {
+  rank: number;
+  user_id: string;
+  display_name: string;
+  focus_seconds: number;
+  focus_minutes: number;
+  session_count: number;
+  is_anonymous: boolean;
+}
+
+export interface LeaderboardSettings {
+  anonymous: boolean;
 }
 
 // ── Calendar / Day-log ────────────────────────

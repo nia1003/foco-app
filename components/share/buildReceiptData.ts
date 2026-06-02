@@ -79,7 +79,7 @@ function sessionTitle(s: SessionRecord): string {
 }
 
 function taskDisplayTitle(task: Task): string {
-  return task.emoji ? `${task.emoji} ${task.title}` : task.title;
+  return task.title;
 }
 
 function buildTodayLogItems(
