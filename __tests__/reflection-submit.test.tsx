@@ -45,6 +45,10 @@ jest.mock('@/components/ui/AppBackground', () => {
   };
 });
 
+jest.mock('@/hooks/useThemedStyles', () => ({
+  useThemedStyles: () => ({}),
+}));
+
 jest.mock('@/services/focoService', () => ({
   completeSession: jest.fn(),
   updateTaskProgress: jest.fn(() => Promise.resolve()),
@@ -140,6 +144,45 @@ describe('Reflection submit', () => {
     expect(result.xp_gained).toBe(12);
     expect(result.new_xp).toBe(12);
     expect(result.new_xp).toBeGreaterThan(result.old_xp);
+  });
+
+  it('submits reflection tracking fields and keeps them in the reward payload', async () => {
+    jest.mocked(completeSession).mockResolvedValueOnce({
+      session_id: 'session-1',
+      pet_id: 'pet-1',
+      xp_gained: 12,
+      new_xp: 12,
+      new_level: 1,
+      level_up: false,
+      focus_type: 'steadiness',
+      xp_next_level: 100,
+      quality_score: 85,
+      ended_at: '2026-05-29T00:01:00.000Z',
+    });
+
+    const { getByTestId } = render(<ReflectionScreen />);
+
+    fireEvent.press(getByTestId('reflection-tag-phone'));
+    fireEvent.press(getByTestId('reflection-mood-4'));
+    fireEvent.press(getByTestId('reflection-submit-button'));
+
+    await waitFor(() => {
+      expect(mockReplace).toHaveBeenCalledTimes(1);
+    });
+
+    expect(completeSession).toHaveBeenCalledWith(
+      expect.objectContaining({
+        distraction_reasons: ['phone'],
+        completion_percent: 100,
+        mood_score: 4,
+      }),
+    );
+
+    const routeArg = mockReplace.mock.calls[0][0];
+    const result = JSON.parse(routeArg.params.result);
+    expect(result.distraction_reasons).toEqual(['phone']);
+    expect(result.completion_percent).toBe(100);
+    expect(result.mood_score).toBe(4);
   });
 
   it('blocks reward navigation when companion XP does not advance', async () => {

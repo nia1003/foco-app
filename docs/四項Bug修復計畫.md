@@ -256,6 +256,15 @@ Phase 2B 結果（2026-06-02）：
 - 微反思表單送出的自評與分心原因需明確併入 session tracking contract。
 - 鍵盤輸入或 profile 行為不應被當作專注中 distraction，除非事件發生在 focus session 內。
 
+Phase 2C 結果（2026-06-02）：
+
+- 新增 `lib/sessionTracking.ts`，集中產生 Focus -> Reflection 的 Phase 2 tracking payload 與 local stats，避免 `focus.tsx` 分散手寫 `pause`、`left_app`、duration、events 欄位。
+- Focus payload 目前會送出 `planned_duration`、`actual_duration`、`pause_count`、`pause_total_sec`、`left_app_count`、`left_app_total_sec`、`completed`、`early_stop`、`started_at`、`events`，並正規化 task id、秒數與 event timestamp。
+- Focus local stats 也保留 `planned_duration`、`pause_total_sec`、`left_app_total_sec`、`completed`、`early_stop`，讓後續 Reward / Analysis 前端結果鏈不只拿到局部欄位。
+- Reflection submit 會把 `distraction_reasons`、`completion_percent`、`mood_score` 合併進 `completeSession` payload；reward route result 也保留這些 reflection tracking 欄位。
+- 新增 `__tests__/session-tracking.test.ts`，覆蓋 early stop、completion threshold、duration gap、pause / left app summary、events 與 local stats。
+- 擴充 `__tests__/reflection-submit.test.tsx`，覆蓋微反思 tags / mood / completion 會送進 `completeSession`，並保留到 reward payload。
+
 ### Phase 2D - 後端 ingestion 與 contract test
 
 目的：
@@ -436,7 +445,7 @@ Manual smoke test 視 bug 範圍選跑：
 | Phase 1 - Auth / Profile 流程錯誤 | 完成 | 已修正 profile source of truth 分裂並補 auth-profile regression test；仍需真機 smoke 登入 / 註冊 / restore |
 | Phase 2A - 指標定義與資料契約 | 完成 | 已拆分 Phase 2A-2E；本階段只定義 tracking contract，不改 scoring / XP / UI |
 | Phase 2B - 儲存設計與 migration | 完成 | 已確認 sessions 欄位足夠；新增 tracking storage migration、events jsonb validation；暫不新增 session_events table |
-| Phase 2C - 前端 instrumentation | 未開始 | 依 2A 契約補 Focus / Reflection tracking payload |
+| Phase 2C - 前端 instrumentation | 完成 | 已補 Focus tracking contract helper、Reflection tracking submit 與 focused tests |
 | Phase 2D - 後端 ingestion 與 contract test | 未開始 | 確認 session-complete normalize、保存與舊 client fallback |
 | Phase 2E - Dashboard / read-model readiness | 未開始 | 讓 Stats / dashboard 可讀取 tracking data，不要求先做 UI |
 | Phase 3 - 分類邏輯優化 | 未開始 | 參考最近 3 到 5 次專注平均 |
