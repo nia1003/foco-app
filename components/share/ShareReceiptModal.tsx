@@ -215,7 +215,7 @@ export function ShareReceiptModal({
                 <ReceiptRule />
                 <View style={styles.profileRow}>
                   <TouchableOpacity style={styles.avatarBox} onPress={() => setPetPickerOpen(true)} activeOpacity={0.85}>
-                    {receiptPetDef.CustomComponent ? (
+                    {receiptPetDef.UpgradeModelComponent ? (
                       <PetRenderer pet={receiptPetDef} size={72} level={currentPetLevel} force2D={true} />
                     ) : (
                       <Image source={finalPetImage} style={styles.avatarImg} resizeMode="contain" />
@@ -319,7 +319,7 @@ export function ShareReceiptModal({
 
                   return (
                     <TouchableOpacity key={pet.id} style={[styles.petOption, selected && styles.petOptionSelected]} onPress={() => { setSelectedPetId(pet.id); setPetPickerOpen(false); }} activeOpacity={0.85}>
-                      {pet.CustomComponent ? <PetRenderer pet={pet} size={56} level={petIsEvolved ? 5 : 1} force2D={true} /> : <Image source={displayImage} style={styles.petOptionImg} resizeMode="contain" />}
+                      {pet.UpgradeModelComponent ? <PetRenderer pet={pet} size={56} level={petIsEvolved ? 5 : 1} force2D={true} /> : <Image source={displayImage} style={styles.petOptionImg} resizeMode="contain" />}
                       <Text style={[styles.petOptionName, selected && styles.petOptionNameSelected]}>{pet.name}</Text>
                     </TouchableOpacity>
                   );

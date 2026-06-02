@@ -53,6 +53,7 @@ import { mockPets } from '@/data/mockData';
 import { isMockPetId, resolveLaunchPetId } from '@/lib/focusSession';
 import { resolveTaskIcon } from '@/lib/taskIcon';
 import type { Task } from '@/types';
+import { useIsFocused } from '@react-navigation/native';
 
 
 const { width: SCREEN_W, height: SCREEN_H } = Dimensions.get('window');
@@ -344,6 +345,7 @@ export default function HomeScreen() {
   const { pets, activePet, setPets, restoreActivePet, petsLastFetchedAt } = usePetStore();
   const { tasks, addTask, removeTask, fetchTasks } = useTaskStore();
   const avatarUri = usePreferencesStore((s) => s.avatarUri);
+  const isFocused = useIsFocused();
 
   const realPets = pets.filter((pet) => !isMockPetId(pet.id));
   const storePool = realPets.length > 0 ? realPets : mockPets;
@@ -758,6 +760,15 @@ export default function HomeScreen() {
                     outputRange: [0.40, 1.0, 1.0, 1.0, 0.40],
                     extrapolate: 'clamp',
                   });
+                  const dbPet = pets.find((p) => {
+                    const dbId = p.id?.toLowerCase() || '';
+                    const dbName = p.name?.toLowerCase() || '';
+                    const targetId = def.id.toLowerCase();
+                    const targetName = def.name.toLowerCase();
+                    return dbId === targetId || dbId === targetName || dbName === targetId || dbName === targetName;
+                  });
+                  const petLevel = dbPet?.level ?? 1;
+                  
                   return (
                     <Animated.View
                       key={def.id}
@@ -773,7 +784,8 @@ export default function HomeScreen() {
                         delayLongPress={500}
                         activeOpacity={0.9}
                       >
-                        <PetRenderer pet={def} size={460} interactive={false} />
+                        {isFocused && <PetRenderer pet={def} size={460} interactive={false} level={petLevel} scaleMultiplier={1.0} />}
+
                       </TouchableOpacity>
                     </Animated.View>
                   );

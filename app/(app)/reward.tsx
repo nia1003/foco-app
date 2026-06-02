@@ -111,7 +111,7 @@ export default function RewardScreen() {
             size={300} 
             interactive={false} 
             level={result.new_level} 
-            scaleMultiplier={1.4} 
+            scaleMultiplier={0.8} 
           />
         </Animated.View>
 
