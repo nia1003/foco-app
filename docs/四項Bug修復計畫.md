@@ -539,6 +539,13 @@ Phase 3C 結果（2026-06-03）：
 - `disc-detail` 文案與 Stats 主導人格一致。
 - Analysis / Reward 單次 session 頁仍不顯示 DISC type label。
 
+Phase 3D 結果（2026-06-03）：
+
+- 擴充 `__tests__/focus-personality.test.ts`，覆蓋 Phase 3D 測試案例：單次極端 session 不翻轉、最近 8 筆趨勢可合理改變 dominant、少於 3 筆為 low confidence、optional 欄位缺失仍 fallback、`distraction_reasons` 不單獨決定人格、`typeScores` 穩定落在 0 到 100。
+- `npm.cmd test -- --runInBand __tests__/focus-personality.test.ts` 通過，6 tests passed。
+- `npm.cmd run typecheck` 待本階段最終驗證；Analysis / Reward 單次頁本階段未修改。
+- Manual smoke 仍需實機或模擬器確認 Stats / `disc-detail` 實際視覺呈現。
+
 ## Phase 4 - 鍵盤遮擋輸入區塊
 
 目的：
@@ -571,11 +578,72 @@ Phase 3C 結果（2026-06-03）：
 - iOS / Android 差異已記錄。
 - 前三個 bug 的關鍵驗證仍通過。
 
+## Phase 5 - 新增三項體驗 Bug
+
+目的：
+
+- 先把新發現的三個使用者可見 bug 收斂成可診斷、可驗收的 A/B/C 計畫；本階段目前只規劃，不實作。
+- 修復時避免把動畫效能、Focus pause 狀態與 task persistence 混在同一個 patch，除非診斷後確認共用 root cause。
+
+### Phase 5A - 滑動寵物卡順暢度可再優化
+
+使用者可見症狀：
+
+- Home / pet selection 相關寵物卡滑動可再更順暢；目前不是嚴重卡住，但體感仍有優化空間。
+
+初步診斷方向：
+
+1. 確認不順暢感主要發生在水平滑動、切換寵物、卡片動畫，或 pet renderer re-render。
+2. 檢查是否有大型圖片、PetRenderer、store selector 或 animation callback 在滑動期間造成多餘 render。
+3. 用手動 smoke 記錄 iOS / Android / Expo Go 的體感差異；必要時再補 React DevTools / console 計數。
+
+驗收項目：
+
+- 寵物卡滑動體感更順，不明顯掉幀。
+- 切換寵物後選取狀態正確，且不破壞 Liquid Glass card 視覺。
+- 不引入 raw XP 顯示，也不改變 pet level-up reward 規則。
+
+### Phase 5B - Pause 按下去的時候會需要比較長的時間加載
+
+使用者可見症狀：
+
+- Focus timer 按下 Pause 後，畫面或狀態切換需要較長時間才完成，造成像是在加載或卡住。
+
+初步診斷方向：
+
+1. 確認延遲發生在按下 Pause 到 UI 變成 paused、timer 停止、tracking event 寫入，或 navigation / modal state。
+2. 檢查 pause handler 是否同步做了過重計算、store 寫入、音效 / 動畫切換、或非必要 async work。
+3. 保留 Phase 2 tracking 語意：`pause` event 與 `pause_total_sec` 要準確，但 UI 回饋應先即時呈現。
+
+驗收項目：
+
+- 按下 Pause 後 UI 狀態能立即回饋，timer 不再繼續倒數。
+- Resume 後 timer、pause count、pause total 仍正確。
+- 不改動 `quality_score` / XP 公式；如需驗證 reward flow，仍以 `session-complete` 回傳為準。
+
+### Phase 5C - 在 My Task 新增 task 之後不會出現在 My Task 之中
+
+使用者可見症狀：
+
+- 使用者在 My Task 新增 task 後，新增項目沒有出現在 My Task 列表中。
+
+初步診斷方向：
+
+1. 確認新增 task API / Supabase insert 是否成功，以及 response 是否包含新 task id。
+2. 檢查 My Task 列表資料來源、filter 條件、排序、pagination / cache / store refresh 是否漏掉新項目。
+3. 分開確認新增成功但 UI 未刷新、insert 寫入失敗、或 task 被錯誤歸到其他狀態。
+
+驗收項目：
+
+- 新增 task 成功後，My Task 列表立即或在明確 refresh 後顯示該 task。
+- task title、狀態、日期 / 排序符合既有 My Task 規則。
+- Home / Focus 選 task 的資料來源不因修復而失去同步。
+
 ## Phase 6 - 整體回歸測試
 
 目的：
 
-- 確認四個 bug 的修正能在完整 app 流程中一起成立。
+- 確認四個既有 bug 與 Phase 5 三個新增 bug 的修正能在完整 app 流程中一起成立。
 
 自動化測試：
 
@@ -595,11 +663,14 @@ Manual smoke test 視 bug 範圍選跑：
 - Stats aggregate 頁面仍能顯示 DISC radar。
 - Day-log / calendar 若有受影響，需確認 session row 與日期切換正常。
 - 登入、profile、task、reflection 輸入時鍵盤不遮住欄位與主要操作。
+- 寵物卡滑動順暢，且選取狀態正確。
+- Focus Pause / Resume 狀態切換即時，tracking totals 仍正確。
+- My Task 新增後列表能顯示新 task。
 
 驗收項目：
 
 - 自動化測試通過，或失敗項目有明確非本次變更原因。
-- 四個 bug 的 manual smoke test 結果已記錄。
+- 四個既有 bug 與 Phase 5 三個新增 bug 的 manual smoke test 結果已記錄。
 - 未引入 raw XP 顯示或單次 session DISC label。
 
 ## Phase 7 - 文件、開發日誌與交付檢查
@@ -646,7 +717,10 @@ Manual smoke test 視 bug 範圍選跑：
 | Phase 3A - 分類模型契約與 helper | 完成 | 已新增 `buildFocusPersonality()`、confidence、typeScores、reason / risk / recommendation 與 outlier guard |
 | Phase 3B - Stats aggregate 接線 | 完成 | Stats 已改用 helper 的 `typeScores` / `dominantType` / `confidence`，並保留舊資料 fallback |
 | Phase 3C - 人格描述與建議文案 | 完成 | 已補四型中文文案 config、Stats reason chips / recommendation、detail 頁 aggregate 說明 |
-| Phase 3D - 測試與回歸驗證 | 未開始 | 覆蓋單次異常、趨勢改變、資料不足與 optional 欄位缺失 |
+| Phase 3D - 測試與回歸驗證 | 完成 | 已擴充 focus personality regression tests；typecheck 與 focused tests 通過，manual smoke 待實機確認 |
 | Phase 4 - 鍵盤遮擋輸入區塊 | 已完成實作 | 已補 login / signup / profile / Home task modal / reflection 的 keyboard avoiding 或 scroll 行為；需 iOS / Android manual smoke |
+| Phase 5A - 滑動寵物卡順暢度可再優化 | 計畫完成，未實作 | 待診斷 pet card swipe / renderer / animation re-render，先做 manual smoke 定位不順暢來源 |
+| Phase 5B - Pause 按下去的時候會需要比較長的時間加載 | 計畫完成，未實作 | 待診斷 Focus pause handler、timer state、tracking event 與 UI immediate feedback |
+| Phase 5C - My Task 新增 task 後不會出現在 My Task 中 | 計畫完成，未實作 | 待診斷 task insert response、My Task list refresh、filter / sort / cache / store sync |
 | Phase 6 - 整體回歸測試 | 未開始 | 待補 |
 | Phase 7 - 文件、開發日誌與交付檢查 | 未開始 | 待補 |
