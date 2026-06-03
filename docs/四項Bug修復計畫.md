@@ -477,6 +477,14 @@ Phase 3A 結果（2026-06-03）：
 - 舊資料缺少 optional 欄位時仍可顯示 fallback。
 - Analysis / Reward 單次頁面行為不變。
 
+Phase 3B 結果（2026-06-03）：
+
+- `app/(app)/stats.tsx` 已接上 Phase 3A `buildFocusPersonality()`；Stats radar 由 helper 的 `typeScores` 轉為 0 到 1 比例顯示，不再直接使用歷史 `focus_type_result` 計數作為主分類來源。
+- dominant card 改讀 aggregate `dominantType` 與 `confidence`，badge 顯示主型分數與 confidence。
+- 保留 legacy fallback：若 sessions 完全缺少 aggregate personality signals，仍以舊 `focus_type_result` 比例顯示，且 confidence 為 `low`。
+- `getSessions()` 既有 select 已包含 `planned_duration`、`pause_total_sec`、`left_app_total_sec`、`completion_percent`、`mood_score`、`distraction_reasons`、`events`、`started_at`，本階段不需改 service。
+- Analysis / Reward 單次頁面未修改。
+
 ### Phase 3C - 人格描述與建議文案
 
 目的：
@@ -628,7 +636,7 @@ Manual smoke test 視 bug 範圍選跑：
 | Phase 2E - Dashboard / read-model readiness | 完成 | 已補 tracking aggregate helper、service read-model 與 focused tests，不新增 UI |
 | Phase 3A-0 - Quality Score 公式評估與保守修正 | 完成 | 已同步 backend / frontend validator / README；納入 `pause_total_sec`、漸進式 `left_app_total_sec` 與 completion blend，不直接使用 mood / distraction tags 扣分 |
 | Phase 3A - 分類模型契約與 helper | 完成 | 已新增 `buildFocusPersonality()`、confidence、typeScores、reason / risk / recommendation 與 outlier guard |
-| Phase 3B - Stats aggregate 接線 | 未開始 | Stats 改用 helper 的 `typeScores` / `dominantType`，保留舊資料 fallback |
+| Phase 3B - Stats aggregate 接線 | 完成 | Stats 已改用 helper 的 `typeScores` / `dominantType` / `confidence`，並保留舊資料 fallback |
 | Phase 3C - 人格描述與建議文案 | 未開始 | 補清楚四型中文名稱、reason chips、risk signals 與建議 |
 | Phase 3D - 測試與回歸驗證 | 未開始 | 覆蓋單次異常、趨勢改變、資料不足與 optional 欄位缺失 |
 | Phase 4 - 鍵盤遮擋輸入區塊 | 已完成實作 | 已補 login / signup / profile / Home task modal / reflection 的 keyboard avoiding 或 scroll 行為；需 iOS / Android manual smoke |

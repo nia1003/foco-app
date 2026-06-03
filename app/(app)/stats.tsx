@@ -32,11 +32,15 @@ import { useAppTheme } from '@/hooks/useAppTheme';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 import { usePreferencesStore } from '@/stores/preferencesStore';
 import {
+  buildFocusPersonality,
+  type FocusPersonalityConfidence,
+} from '@/lib/focusPersonality';
+import {
   createCategoryChartStyles,
   createLineChartLabelStyles,
   createStatsStyles,
 } from '@/styles/statsScreen.styles';
-import type { DayData, SessionRecord, Task, TaskCategory } from '@/types';
+import type { DayData, FocusType, SessionRecord, Task, TaskCategory } from '@/types';
 
 const { width: SCREEN_W } = Dimensions.get('window');
 // scrollContent paddingHorizontal 18×2 + chartCard padding 22×2 = 80
@@ -49,28 +53,28 @@ const C_PURPLE = '#ECC5FE';
 const C_LIME   = '#E6FF97';
 const C_PINK   = '#FFC9EF';
 
-const DISC_COLOR: Record<string, string> = {
+const DISC_COLOR: Record<FocusType, string> = {
   conscientiousness: C_BLUE,
   dominance:         C_PURPLE,
   steadiness:        C_LIME,
   influence:         C_PINK,
 };
 
-const DISC_ICON: Record<string, string> = {
+const DISC_ICON: Record<FocusType, string> = {
   dominance: '▲',
   influence: '◆',
   steadiness: '◉',
   conscientiousness: '◈',
 };
 
-const DISC_LABEL: Record<string, string> = {
+const DISC_LABEL: Record<FocusType, string> = {
   dominance: 'Dominance',
   influence: 'Influence',
   steadiness: 'Steadiness',
   conscientiousness: 'Conscientiousness',
 };
 
-const DISC_SUBLABEL: Record<string, string> = {
+const DISC_SUBLABEL: Record<FocusType, string> = {
   dominance: '主導型',
   influence: '影響型',
   steadiness: '穩健型',
@@ -78,7 +82,7 @@ const DISC_SUBLABEL: Record<string, string> = {
 };
 
 // Axes in clockwise order starting from top
-const DISC_AXES: { key: string; angle: number }[] = [
+const DISC_AXES: { key: FocusType; angle: number }[] = [
   { key: 'dominance', angle: -Math.PI / 2 }, // top
   { key: 'influence', angle: 0 }, // right
   { key: 'steadiness', angle: Math.PI / 2 }, // bottom
@@ -327,9 +331,23 @@ function isHistoryAnchorFuture(anchor: Date, tab: HistoryTab): boolean {
   return startOfDay(shiftHistoryAnchor(anchor, tab, 1)) > today;
 }
 
-// Returns fraction (0–1) for each DISC type across all sessions
-function buildDiscData(sessions: SessionRecord[]): Record<string, number> {
-  const counts: Record<string, number> = {
+type DiscData = Record<FocusType, number>;
+
+type FocusPersonalityStats = {
+  discData: DiscData;
+  dominant: FocusType;
+  confidence: FocusPersonalityConfidence;
+};
+
+const EMPTY_DISC_DATA: DiscData = {
+  dominance: 0,
+  influence: 0,
+  steadiness: 0,
+  conscientiousness: 0,
+};
+
+function buildLegacyDiscData(sessions: SessionRecord[]): DiscData {
+  const counts: Record<FocusType, number> = {
     dominance: 0,
     influence: 0,
     steadiness: 0,
@@ -343,7 +361,56 @@ function buildDiscData(sessions: SessionRecord[]): Record<string, number> {
   const total = sessions.length || 1;
   return Object.fromEntries(
     Object.entries(counts).map(([k, v]) => [k, v / total]),
+  ) as DiscData;
+}
+
+function hasAggregatePersonalitySignals(sessions: SessionRecord[]): boolean {
+  return sessions.some((session) =>
+    typeof session.quality_score === 'number' ||
+    typeof session.completion_percent === 'number' ||
+    typeof session.planned_duration === 'number' ||
+    typeof session.pause_total_sec === 'number' ||
+    typeof session.left_app_total_sec === 'number' ||
+    typeof session.mood_score === 'number' ||
+    Boolean(session.distraction_reasons?.length),
   );
+}
+
+function getDominantType(data: DiscData): FocusType {
+  const entries = Object.entries(data) as [FocusType, number][];
+  if (entries.every(([, v]) => v === 0)) return 'steadiness';
+  return entries.reduce((a, b) => (a[1] >= b[1] ? a : b))[0];
+}
+
+function buildFocusPersonalityStats(sessions: SessionRecord[]): FocusPersonalityStats {
+  if (!sessions.length) {
+    return {
+      discData: EMPTY_DISC_DATA,
+      dominant: 'steadiness',
+      confidence: 'low',
+    };
+  }
+
+  const legacyDiscData = buildLegacyDiscData(sessions);
+  if (!hasAggregatePersonalitySignals(sessions)) {
+    return {
+      discData: legacyDiscData,
+      dominant: getDominantType(legacyDiscData),
+      confidence: 'low',
+    };
+  }
+
+  const personality = buildFocusPersonality(sessions);
+  return {
+    discData: {
+      dominance: personality.typeScores.dominance / 100,
+      influence: personality.typeScores.influence / 100,
+      steadiness: personality.typeScores.steadiness / 100,
+      conscientiousness: personality.typeScores.conscientiousness / 100,
+    },
+    dominant: personality.dominantType,
+    confidence: personality.confidence,
+  };
 }
 
 type CategoryStat = {
@@ -509,12 +576,6 @@ function CategoryBarChart({
       ))}
     </View>
   );
-}
-
-function getDominantType(data: Record<string, number>): string {
-  const entries = Object.entries(data);
-  if (entries.every(([, v]) => v === 0)) return 'steadiness';
-  return entries.reduce((a, b) => (a[1] >= b[1] ? a : b))[0];
 }
 
 function sessionTimeOfDay(isoStr: string): string {
@@ -822,8 +883,8 @@ export default function StatsScreen() {
       setHistoryAnchor((prev) => shiftHistoryAnchor(prev, historyTab, 1));
   };
 
-  const discData = buildDiscData(sessions);
-  const dominant = getDominantType(discData);
+  const personalityStats = useMemo(() => buildFocusPersonalityStats(sessions), [sessions]);
+  const { discData, dominant, confidence } = personalityStats;
   const focusGroupStats = useMemo(
     () =>
       focusGroupMode === 'category'
@@ -1062,7 +1123,7 @@ export default function StatsScreen() {
                         { color: DISC_COLOR[dominant] ?? C_PURPLE },
                       ]}
                     >
-                      {Math.round((discData[dominant] ?? 0) * 100)}%
+                      {Math.round((discData[dominant] ?? 0) * 100)}% · {confidence}
                     </Text>
                   </View>
                 </View>
