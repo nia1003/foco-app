@@ -510,6 +510,14 @@ Phase 3B 結果（2026-06-03）：
 - 四型描述比目前 DISC label 更具體，且不把 `influence` 寫成單純分心或失敗。
 - 文案符合繁體中文語氣。
 
+Phase 3C 結果（2026-06-03）：
+
+- 新增 `lib/focusPersonalityCopy.ts` 作為四型共用文案 config，包含中文名稱、英文名稱、tagline、description、strengths 與 watchout。
+- Stats dominant card 改顯示中文主型名稱、confidence label、人格描述、reason chips、下一步建議與首要 risk signal，讓使用者能理解分類原因。
+- `disc-detail` 改用同一份文案 config，說明改為 FOCO 依多次 session 的完成可靠度、專注連續性、反思資料與節奏推導長期傾向。
+- `influence` 文案改成「彈性探索型」，描述反思調整與處理變動，不把它寫成分心或失敗。
+- 文案未新增 raw XP 顯示，也未把單次 session 當成人格判斷。
+
 ### Phase 3D - 測試與回歸驗證
 
 目的：
@@ -637,7 +645,7 @@ Manual smoke test 視 bug 範圍選跑：
 | Phase 3A-0 - Quality Score 公式評估與保守修正 | 完成 | 已同步 backend / frontend validator / README；納入 `pause_total_sec`、漸進式 `left_app_total_sec` 與 completion blend，不直接使用 mood / distraction tags 扣分 |
 | Phase 3A - 分類模型契約與 helper | 完成 | 已新增 `buildFocusPersonality()`、confidence、typeScores、reason / risk / recommendation 與 outlier guard |
 | Phase 3B - Stats aggregate 接線 | 完成 | Stats 已改用 helper 的 `typeScores` / `dominantType` / `confidence`，並保留舊資料 fallback |
-| Phase 3C - 人格描述與建議文案 | 未開始 | 補清楚四型中文名稱、reason chips、risk signals 與建議 |
+| Phase 3C - 人格描述與建議文案 | 完成 | 已補四型中文文案 config、Stats reason chips / recommendation、detail 頁 aggregate 說明 |
 | Phase 3D - 測試與回歸驗證 | 未開始 | 覆蓋單次異常、趨勢改變、資料不足與 optional 欄位缺失 |
 | Phase 4 - 鍵盤遮擋輸入區塊 | 已完成實作 | 已補 login / signup / profile / Home task modal / reflection 的 keyboard avoiding 或 scroll 行為；需 iOS / Android manual smoke |
 | Phase 6 - 整體回歸測試 | 未開始 | 待補 |

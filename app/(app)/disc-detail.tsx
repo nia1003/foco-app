@@ -17,6 +17,8 @@ import { FrostCard } from '@/components/ui/FrostCard';
 import { Colors } from '@/constants/theme';
 import { useSound } from '@/components/SoundProvider';
 import { useAppTheme } from '@/hooks/useAppTheme';
+import { FOCUS_PERSONALITY_COPY } from '@/lib/focusPersonalityCopy';
+import type { FocusType } from '@/types';
 
 // ── DISC data ────────────────────────────────────────────────────
 
@@ -85,6 +87,34 @@ const DISC_TYPES: DiscType[] = [
   },
 ];
 
+const TYPE_ORDER: FocusType[] = ['conscientiousness', 'dominance', 'steadiness', 'influence'];
+
+const TYPE_ICON: Record<FocusType, string> = {
+  conscientiousness: '◈',
+  dominance: '▲',
+  steadiness: '◉',
+  influence: '◆',
+};
+
+const TYPE_COLOR: Record<FocusType, string> = {
+  conscientiousness: '#4A90E2',
+  dominance: '#b5607a',
+  steadiness: '#5BAD6F',
+  influence: '#F5A623',
+};
+
+const FOCUS_TYPE_DETAILS: DiscType[] = TYPE_ORDER.map((key) => ({
+  key,
+  icon: TYPE_ICON[key],
+  label: FOCUS_PERSONALITY_COPY[key].englishLabel,
+  chinese: FOCUS_PERSONALITY_COPY[key].label,
+  color: TYPE_COLOR[key],
+  tagline: FOCUS_PERSONALITY_COPY[key].tagline,
+  description: FOCUS_PERSONALITY_COPY[key].description,
+  strengths: FOCUS_PERSONALITY_COPY[key].strengths,
+  watch: FOCUS_PERSONALITY_COPY[key].watchout,
+}));
+
 // ── Component ────────────────────────────────────────────────────
 
 export default function DiscDetailScreen() {
@@ -111,11 +141,15 @@ export default function DiscDetailScreen() {
         showsVerticalScrollIndicator={false}
       >
         <Text style={styles.subtitle}>
+          FOCO 會依多次 session 的完成可靠度、專注連續性、反思資料與節奏推導專注人格。
+          這裡顯示的是長期傾向，不代表單次 session 的成敗。
+        </Text>
+        <Text style={styles.hiddenText}>
           每次 focus session 結束後，FOCO 會根據你的中斷頻率和完成情況判斷你的專注風格。
           以下是四種風格的完整說明。
         </Text>
 
-        {DISC_TYPES.map((type) => {
+        {FOCUS_TYPE_DETAILS.map((type) => {
           const isYours = type.key === dominant;
           return (
             <View key={type.key} style={styles.cardWrap}>
@@ -131,7 +165,7 @@ export default function DiscDetailScreen() {
                         <Text style={styles.typeLabel}>{type.label}</Text>
                         {isYours && (
                           <View style={[styles.yourBadge, { backgroundColor: type.color + '22' }]}>
-                            <Text style={[styles.yourBadgeText, { color: type.color }]}>你的風格</Text>
+                            <Text style={[styles.yourBadgeText, { color: type.color }]}>目前主型</Text>
                           </View>
                         )}
                       </View>
@@ -153,7 +187,7 @@ export default function DiscDetailScreen() {
 
                   {/* Watch out */}
                   <View style={styles.watchBox}>
-                    <Text style={styles.watchLabel}>注意</Text>
+                    <Text style={styles.watchLabel}>留意</Text>
                     <Text style={styles.watchText}>{type.watch}</Text>
                   </View>
                 </View>
@@ -204,6 +238,9 @@ const styles = StyleSheet.create({
     color: Colors.inkSoft,
     lineHeight: 22,
     marginBottom: 24,
+  },
+  hiddenText: {
+    display: 'none',
   },
 
   cardWrap: { marginBottom: 16, position: 'relative' },

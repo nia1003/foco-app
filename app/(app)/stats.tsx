@@ -35,6 +35,7 @@ import {
   buildFocusPersonality,
   type FocusPersonalityConfidence,
 } from '@/lib/focusPersonality';
+import { CONFIDENCE_LABEL, FOCUS_PERSONALITY_COPY } from '@/lib/focusPersonalityCopy';
 import {
   createCategoryChartStyles,
   createLineChartLabelStyles,
@@ -68,10 +69,10 @@ const DISC_ICON: Record<FocusType, string> = {
 };
 
 const DISC_LABEL: Record<FocusType, string> = {
-  dominance: 'Dominance',
-  influence: 'Influence',
-  steadiness: 'Steadiness',
-  conscientiousness: 'Conscientiousness',
+  dominance: FOCUS_PERSONALITY_COPY.dominance.label,
+  influence: FOCUS_PERSONALITY_COPY.influence.label,
+  steadiness: FOCUS_PERSONALITY_COPY.steadiness.label,
+  conscientiousness: FOCUS_PERSONALITY_COPY.conscientiousness.label,
 };
 
 const DISC_SUBLABEL: Record<FocusType, string> = {
@@ -337,6 +338,9 @@ type FocusPersonalityStats = {
   discData: DiscData;
   dominant: FocusType;
   confidence: FocusPersonalityConfidence;
+  reasonChips: string[];
+  riskSignals: string[];
+  recommendation: string;
 };
 
 const EMPTY_DISC_DATA: DiscData = {
@@ -388,6 +392,9 @@ function buildFocusPersonalityStats(sessions: SessionRecord[]): FocusPersonality
       discData: EMPTY_DISC_DATA,
       dominant: 'steadiness',
       confidence: 'low',
+      reasonChips: ['尚未累積足夠 session'],
+      riskSignals: [],
+      recommendation: '完成幾次專注後，FOCO 會用多次 session 的 aggregate signals 產生初步觀察。',
     };
   }
 
@@ -397,6 +404,9 @@ function buildFocusPersonalityStats(sessions: SessionRecord[]): FocusPersonality
       discData: legacyDiscData,
       dominant: getDominantType(legacyDiscData),
       confidence: 'low',
+      reasonChips: ['使用舊 session 分類 fallback'],
+      riskSignals: ['舊資料缺少完整 tracking signals'],
+      recommendation: '累積新的專注紀錄後，Stats 會改用完成可靠度、專注連續性與反思資料推導。',
     };
   }
 
@@ -410,6 +420,9 @@ function buildFocusPersonalityStats(sessions: SessionRecord[]): FocusPersonality
     },
     dominant: personality.dominantType,
     confidence: personality.confidence,
+    reasonChips: personality.reasonChips,
+    riskSignals: personality.riskSignals,
+    recommendation: personality.recommendation,
   };
 }
 
@@ -884,7 +897,8 @@ export default function StatsScreen() {
   };
 
   const personalityStats = useMemo(() => buildFocusPersonalityStats(sessions), [sessions]);
-  const { discData, dominant, confidence } = personalityStats;
+  const { discData, dominant, confidence, reasonChips, riskSignals, recommendation } = personalityStats;
+  const dominantCopy = FOCUS_PERSONALITY_COPY[dominant];
   const focusGroupStats = useMemo(
     () =>
       focusGroupMode === 'category'
@@ -1102,10 +1116,10 @@ export default function StatsScreen() {
                   </Text>
                   <View style={styles.dominantInfo}>
                     <Text style={styles.dominantLabel}>
-                      {DISC_LABEL[dominant]}
+                      {dominantCopy.label}
                     </Text>
                     <Text style={styles.dominantSub}>
-                      {DISC_SUBLABEL[dominant]}
+                      {dominantCopy.tagline}
                     </Text>
                   </View>
                   <View
@@ -1123,9 +1137,26 @@ export default function StatsScreen() {
                         { color: DISC_COLOR[dominant] ?? C_PURPLE },
                       ]}
                     >
-                      {Math.round((discData[dominant] ?? 0) * 100)}% · {confidence}
+                      {Math.round((discData[dominant] ?? 0) * 100)}% · {CONFIDENCE_LABEL[confidence]}
                     </Text>
                   </View>
+                </View>
+                <Text style={styles.dominantDescription}>
+                  {dominantCopy.description}
+                </Text>
+                <View style={styles.reasonChipRow}>
+                  {reasonChips.slice(0, 3).map((chip) => (
+                    <View key={chip} style={styles.reasonChip}>
+                      <Text style={styles.reasonChipText}>{chip}</Text>
+                    </View>
+                  ))}
+                </View>
+                <View style={styles.focusInsightBox}>
+                  <Text style={styles.focusInsightLabel}>下一步</Text>
+                  <Text style={styles.focusInsightText}>{recommendation}</Text>
+                  {riskSignals[0] && (
+                    <Text style={styles.focusInsightRisk}>{riskSignals[0]}</Text>
+                  )}
                 </View>
 
                 {/* Radar chart */}
