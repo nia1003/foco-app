@@ -444,6 +444,14 @@ Phase 3A-0 結果（2026-06-02）：
 - 少於 3 筆 session 時回傳 low confidence 與初步觀察。
 - 單次極端 session 不會直接翻轉 dominant personality。
 
+Phase 3A 結果（2026-06-03）：
+
+- 新增 `lib/focusPersonality.ts`，提供純函式 `buildFocusPersonality()`，輸入最近 sessions，輸出 `dominantType`、`confidence`、`typeScores`、`typeScoreList`、`reasonChips`、`riskSignals` 與 `recommendation`。
+- helper 先聚合 recent window，並以完成可靠度、客觀完成比例、品質分、品質穩定度、中斷次數 / 秒數、反思覆蓋度、自評與客觀落差、近期趨勢等 signals 推導四型 0 到 100 分。
+- 少於 3 筆 session 會回傳 `low` confidence 與初步觀察 risk / recommendation，避免過早下長期人格結論。
+- 已加入 outlier guard：若最新單筆 session 造成 dominant type 改變，必須最近 3 筆中至少 2 筆支持同方向，否則沿用去掉最新 session 後的 dominant type。
+- 新增 `__tests__/focus-personality.test.ts`，覆蓋低樣本、純函式 aggregate 輸出、分數範圍與單次極端 session 不翻轉 dominant personality。
+
 ### Phase 3B - Stats aggregate 接線
 
 目的：
@@ -619,7 +627,7 @@ Manual smoke test 視 bug 範圍選跑：
 | Phase 2D - 後端 ingestion 與 contract test | 完成 | 已補 session-complete request normalize、舊 client fallback 與 backend contract tests |
 | Phase 2E - Dashboard / read-model readiness | 完成 | 已補 tracking aggregate helper、service read-model 與 focused tests，不新增 UI |
 | Phase 3A-0 - Quality Score 公式評估與保守修正 | 完成 | 已同步 backend / frontend validator / README；納入 `pause_total_sec`、漸進式 `left_app_total_sec` 與 completion blend，不直接使用 mood / distraction tags 扣分 |
-| Phase 3A - 分類模型契約與 helper | 未開始 | 定義 aggregate 專注人格模型、confidence 與 outlier guard |
+| Phase 3A - 分類模型契約與 helper | 完成 | 已新增 `buildFocusPersonality()`、confidence、typeScores、reason / risk / recommendation 與 outlier guard |
 | Phase 3B - Stats aggregate 接線 | 未開始 | Stats 改用 helper 的 `typeScores` / `dominantType`，保留舊資料 fallback |
 | Phase 3C - 人格描述與建議文案 | 未開始 | 補清楚四型中文名稱、reason chips、risk signals 與建議 |
 | Phase 3D - 測試與回歸驗證 | 未開始 | 覆蓋單次異常、趨勢改變、資料不足與 optional 欄位缺失 |
