@@ -899,6 +899,7 @@ export default function StatsScreen() {
   const personalityStats = useMemo(() => buildFocusPersonalityStats(sessions), [sessions]);
   const { discData, dominant, confidence, reasonChips, riskSignals, recommendation } = personalityStats;
   const dominantCopy = FOCUS_PERSONALITY_COPY[dominant];
+  const dominantScore = Math.round((discData[dominant] ?? 0) * 100);
   const focusGroupStats = useMemo(
     () =>
       focusGroupMode === 'category'
@@ -1140,6 +1141,20 @@ export default function StatsScreen() {
                       {Math.round((discData[dominant] ?? 0) * 100)}% · {CONFIDENCE_LABEL[confidence]}
                     </Text>
                   </View>
+                </View>
+                <View style={styles.personalityScorePanel}>
+                  <View style={styles.personalityScoreHeader}>
+                    <Text style={styles.personalityScoreLabel}>相似度</Text>
+                    <Text style={styles.personalityConfidence}>
+                      {CONFIDENCE_LABEL[confidence]}
+                    </Text>
+                  </View>
+                  <Text style={styles.personalityScoreValue}>
+                    {dominantScore}%
+                  </Text>
+                  <Text style={styles.personalityScoreHelp}>
+                    依最近多次 session 的 aggregate signals 推導，不是單次 session label
+                  </Text>
                 </View>
                 <Text style={styles.dominantDescription}>
                   {dominantCopy.description}

@@ -543,8 +543,54 @@ Phase 3D 結果（2026-06-03）：
 
 - 擴充 `__tests__/focus-personality.test.ts`，覆蓋 Phase 3D 測試案例：單次極端 session 不翻轉、最近 8 筆趨勢可合理改變 dominant、少於 3 筆為 low confidence、optional 欄位缺失仍 fallback、`distraction_reasons` 不單獨決定人格、`typeScores` 穩定落在 0 到 100。
 - `npm.cmd test -- --runInBand __tests__/focus-personality.test.ts` 通過，6 tests passed。
-- `npm.cmd run typecheck` 待本階段最終驗證；Analysis / Reward 單次頁本階段未修改。
+- `npm.cmd run typecheck` 通過；Analysis / Reward 單次頁本階段未修改。
 - Manual smoke 仍需實機或模擬器確認 Stats / `disc-detail` 實際視覺呈現。
+
+### Phase 3E - 人格類型 UI 優化計畫
+
+目的：
+
+- 優化 Stats 人格類型區塊的可讀性與資訊層級，讓使用者更容易看懂相似度、confidence、reason chips、risk signal 與建議文字。
+- 修正目前右上角「幾% 相似」小圖示字體色系太明亮、看不清楚的問題。
+- 重新整理數據和文字呈現，避免同一張 card 同時塞太多資訊但又缺少主次。
+
+已知問題：
+
+- 右上角顯示相似度 / confidence 的 badge 背景與文字色系過亮，對比不足。
+- 相似度百分比、confidence、人格描述、reason chips、risk signal、recommendation 目前都在同一區塊，資訊層級需要重新排序。
+- Radar、dominant card 與 detail 入口之間的關係可以更清楚，例如讓使用者知道「百分比是 aggregate type score，不是單次 session 準確率」。
+
+可能目標檔案：
+
+- `app/(app)/stats.tsx`
+- `styles/statsScreen.styles.ts`
+- `lib/focusPersonalityCopy.ts`
+- `app/(app)/disc-detail.tsx`，若 detail 文案也需配合說明相似度 / confidence
+
+流程：
+
+1. 先檢查 Stats 人格類型 card 在 light / dark theme 的實際對比，特別是右上角相似度 badge。
+2. 將 badge 拆成清楚的 visual hierarchy：主數字、confidence label、輔助說明分開排版，不把所有文字塞在同一顆 chip。
+3. 調整 badge 背景 / border / text token，避免使用過亮的 personality color 作為主要文字色。
+4. 將 reason chips、risk signal、recommendation 分成可掃描的區塊；保留最多 2 到 3 個 reason chips，避免文字擁擠。
+5. 補一行短說明，說明相似度來自最近多次 session 的 aggregate signals，不是單次 session label。
+6. 檢查不同 dominant type、`low` confidence、legacy fallback、沒有 session 等狀態下的版面。
+
+驗收項目：
+
+- 右上角相似度 / confidence badge 在 light / dark theme 下都清楚可讀。
+- 使用者能分辨主型名稱、相似度、confidence、reason chips、risk / recommendation 的資訊層級。
+- 小螢幕上文字不溢出、不互相遮擋，badge 不因長文字擠壓 dominant title。
+- `low` confidence 與 legacy fallback 狀態不會顯示過度肯定的結論。
+- UI 不顯示 raw XP，也不在 Analysis / Reward 單次頁新增 DISC label。
+
+Phase 3E 結果（2026-06-03）：
+
+- Stats 人格類型 card 已新增獨立相似度 panel，將主數字、confidence label 與 aggregate signals 說明分層顯示。
+- 舊的右上角亮色相似度 badge 已在樣式中隱藏，避免使用過亮 personality color 作為主要文字色。
+- 新相似度 panel 使用 theme `ink` / `inkSoft` / panel border tokens，提升 light / dark theme 的文字對比與可讀性。
+- 補上「相似度依最近多次 session 的 aggregate signals 推導，不是單次 session label」的說明，降低使用者誤解。
+- `npm.cmd run typecheck` 通過；本階段未修改 Analysis / Reward 單次 session 頁，也未新增 raw XP 顯示。
 
 ## Phase 4 - 鍵盤遮擋輸入區塊
 
@@ -718,6 +764,7 @@ Manual smoke test 視 bug 範圍選跑：
 | Phase 3B - Stats aggregate 接線 | 完成 | Stats 已改用 helper 的 `typeScores` / `dominantType` / `confidence`，並保留舊資料 fallback |
 | Phase 3C - 人格描述與建議文案 | 完成 | 已補四型中文文案 config、Stats reason chips / recommendation、detail 頁 aggregate 說明 |
 | Phase 3D - 測試與回歸驗證 | 完成 | 已擴充 focus personality regression tests；typecheck 與 focused tests 通過，manual smoke 待實機確認 |
+| Phase 3E - 人格類型 UI 優化計畫 | 完成 | 已改為獨立相似度 panel，改善 badge 對比、數據層級與 aggregate signals 說明 |
 | Phase 4 - 鍵盤遮擋輸入區塊 | 已完成實作 | 已補 login / signup / profile / Home task modal / reflection 的 keyboard avoiding 或 scroll 行為；需 iOS / Android manual smoke |
 | Phase 5A - 滑動寵物卡順暢度可再優化 | 計畫完成，未實作 | 待診斷 pet card swipe / renderer / animation re-render，先做 manual smoke 定位不順暢來源 |
 | Phase 5B - Pause 按下去的時候會需要比較長的時間加載 | 計畫完成，未實作 | 待診斷 Focus pause handler、timer state、tracking event 與 UI immediate feedback |
