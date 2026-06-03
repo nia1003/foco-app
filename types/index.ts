@@ -151,16 +151,24 @@ export interface Task {
 export interface SessionRecord {
   id: string;
   task_id?: string | null;
+  planned_duration?: number;
   actual_duration: number;   // 秒
   completed: boolean;
+  early_stop?: boolean;
   focus_type_result: FocusType;
   xp_earned: number;
   ended_at: string;
   // 追蹤欄位（sessions table 儲存，歷史報告頁會用到）
   pause_count?: number;
+  pause_total_sec?: number;
   left_app_count?: number;
+  left_app_total_sec?: number;
   quality_score?: number;
+  completion_percent?: number | null;
+  mood_score?: number | null;
+  distraction_reasons?: string[] | null;
   started_at?: string;
+  events?: SessionEvent[] | null;
   pet_id?: string; // 修正: 補上 pet_id 型別定義
   tasks?: { title: string }[] | { title: string } | null;  // join from tasks table (Supabase)
 }

@@ -97,6 +97,16 @@ export const useAuthStore = create<AuthState>((set) => ({
       const { data, error } = await supabase.auth.updateUser({ data: meta });
       if (error) return { error: error.message };
 
+      if (name !== undefined) {
+        const { error: profileError } = await supabase
+          .from('users')
+          .upsert(
+            { id: user.id, email: user.email, name: name.trim() },
+            { onConflict: 'id' },
+          );
+        if (profileError) return { error: profileError.message };
+      }
+
       set({
         userName: (data.user?.user_metadata?.name as string) ?? null,
       });

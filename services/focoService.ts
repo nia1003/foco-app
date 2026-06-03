@@ -3,7 +3,11 @@
 // 全部走 Supabase（DB + Edge Function）
 // ─────────────────────────────────────────────
 import { clearLocalSupabaseSession, getCurrentSession, supabase } from '@/lib/supabase';
-import { calculateQualityScore } from '@/lib/sessionScoring';
+import {
+  buildFocusTrackingReadModel,
+  type FocusTrackingReadModel,
+  type FocusTrackingSessionInput,
+} from '@/lib/focusTrackingReadModel';
 import type { SessionPayload, SessionResult, FocoPet, Task, SessionRecord, DayData, SessionSummary, TaskCategory, LeaderboardEntry, LeaderboardPeriod, LeaderboardSettings } from '@/types';
 
 // ── 等級門檻（index = level - 1）────────────────
@@ -11,20 +15,6 @@ const XP_THRESHOLDS = [0, 100, 250, 500, 900];
 
 function xpNextLevel(level: number): number {
   return level < 5 ? XP_THRESHOLDS[level] : 900;
-}
-
-function normalizeSessionResult(payload: SessionPayload, result: SessionResult): SessionResult {
-  const highCompletion =
-    typeof payload.completion_percent === 'number' && payload.completion_percent >= 90;
-
-  if (highCompletion && (!Number.isFinite(result.quality_score) || result.quality_score <= 0)) {
-    return {
-      ...result,
-      quality_score: calculateQualityScore({ ...payload, completed: true }),
-    };
-  }
-
-  return result;
 }
 
 function assertValidSessionResult(payload: SessionPayload, result: SessionResult): void {
@@ -44,6 +34,10 @@ function assertValidSessionResult(payload: SessionPayload, result: SessionResult
     !Number.isFinite(result.xp_next_level)
   ) {
     throw new Error('Session saved, but reward data was invalid. Please reload pets and try again.');
+  }
+
+  if (!Number.isFinite(result.quality_score) || result.quality_score < 0 || result.quality_score > 100) {
+    throw new Error('Session saved, but score data was invalid. Please reload sessions and try again.');
   }
 }
 
@@ -101,7 +95,7 @@ export async function completeSession(payload: SessionPayload): Promise<SessionR
     throw new Error(msg || 'session-complete failed');
   }
 
-  const result = normalizeSessionResult(payload, await res.json() as SessionResult);
+  const result = await res.json() as SessionResult;
   assertValidSessionResult(payload, result);
   return result;
 }
@@ -136,7 +130,7 @@ export async function getSessions(userId: string): Promise<{
 }> {
   const { data, error } = await supabase
     .from('sessions')
-    .select('id, task_id, actual_duration, completed, focus_type_result, xp_earned, ended_at, pause_count, left_app_count, quality_score, started_at, tasks(title)')
+    .select('id, task_id, planned_duration, actual_duration, pause_count, pause_total_sec, left_app_count, left_app_total_sec, completed, early_stop, focus_type_result, xp_earned, quality_score, completion_percent, mood_score, distraction_reasons, started_at, ended_at, events, tasks(title)')
     .eq('user_id', userId)
     .order('ended_at', { ascending: false });
 
@@ -154,6 +148,22 @@ export async function getSessions(userId: string): Promise<{
       total_sessions: sessions.length,
     },
   };
+}
+
+export async function getFocusTrackingReadModel(
+  userId: string,
+  limit = 20,
+): Promise<FocusTrackingReadModel> {
+  const { data, error } = await supabase
+    .from('sessions')
+    .select('id, planned_duration, actual_duration, pause_count, pause_total_sec, left_app_count, left_app_total_sec, completed, early_stop, quality_score, completion_percent, mood_score, distraction_reasons, started_at, ended_at, events')
+    .eq('user_id', userId)
+    .order('ended_at', { ascending: false })
+    .limit(limit);
+
+  if (error) throw error;
+
+  return buildFocusTrackingReadModel((data ?? []) as FocusTrackingSessionInput[]);
 }
 
 function calcStreak(endedAtList: string[]): number {

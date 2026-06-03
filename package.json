@@ -12,7 +12,10 @@
     "eas:configure": "eas build:configure",
     "test": "node ./node_modules/jest/bin/jest.js",
     "test:watch": "node ./node_modules/jest/bin/jest.js --watch",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "npm run typecheck:app && npm run typecheck:tests && npm run typecheck:edge-functions",
+    "typecheck:app": "tsc --noEmit",
+    "typecheck:tests": "tsc -p tsconfig.tests.json --noEmit",
+    "typecheck:edge-functions": "tsc -p tsconfig.edge-functions.json --noEmit",
     "tokens:build": "node tokens/build-tokens.mjs",
     "tokens:sync": "node tokens/build-tokens.mjs && cp tokens/build/theme.generated.ts constants/theme.ts",
     "figma:connect": "figma connect publish"

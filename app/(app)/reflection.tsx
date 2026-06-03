@@ -3,6 +3,8 @@ import { useFocusEffect } from '@react-navigation/native';
 import {
   Alert,
   GestureResponderEvent,
+  KeyboardAvoidingView,
+  Platform,
   ScrollView,
   Text,
   TouchableOpacity,
@@ -156,6 +158,12 @@ export default function ReflectionScreen() {
       completion_percent: completionPct,
       ...(moodScore !== null ? { mood_score: moodScore } : {}),
     };
+    const reflectionStats = {
+      ...localStats,
+      distraction_reasons: selectedTags,
+      completion_percent: completionPct,
+      ...(moodScore !== null ? { mood_score: moodScore } : {}),
+    };
 
     try {
       const result = await completeSession(payload);
@@ -174,7 +182,7 @@ export default function ReflectionScreen() {
         updateTaskProgress(basePayload.task_id, completionPct).catch(() => {});
       }
 
-      goToReward(JSON.stringify({ ...result, ...localStats }));
+      goToReward(JSON.stringify({ ...result, ...reflectionStats }));
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       Alert.alert(
@@ -193,10 +201,16 @@ export default function ReflectionScreen() {
     <View style={styles.root}>
       <AppBackground />
 
+      <KeyboardAvoidingView
+        style={styles.keyboardAvoider}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        keyboardVerticalOffset={0}
+      >
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
+        keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
         keyboardShouldPersistTaps="handled"
       >
         {/* ── Heading ───────────────────────────── */}
@@ -215,6 +229,7 @@ export default function ReflectionScreen() {
               return (
                 <TouchableOpacity
                   key={tag.id}
+                  testID={`reflection-tag-${tag.id}`}
                   style={[styles.tag, active && styles.tagActive]}
                   onPress={() => toggleTag(tag.id)}
                   activeOpacity={0.75}
@@ -243,6 +258,7 @@ export default function ReflectionScreen() {
               return (
                 <TouchableOpacity
                   key={m.score}
+                  testID={`reflection-mood-${m.score}`}
                   style={[styles.moodBtn, active && styles.moodBtnActive]}
                   onPress={() => setMoodScore(m.score)}
                   activeOpacity={0.75}
@@ -279,6 +295,7 @@ export default function ReflectionScreen() {
           <Text style={styles.skipText}>跳過，直接看結果</Text>
         </TouchableOpacity>
       </ScrollView>
+      </KeyboardAvoidingView>
     </View>
   );
 }

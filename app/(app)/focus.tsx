@@ -21,13 +21,13 @@ import { useAuthStore } from '@/stores/authStore';
 import { usePetStore } from '@/stores/petStore';
 import { useSound } from '@/components/SoundProvider';
 import { resolveLaunchPetId } from '@/lib/focusSession';
+import { buildSessionTrackingContract } from '@/lib/sessionTracking';
 import {
   cancelFocusTimerEnd,
   scheduleFocusTimerEnd,
 } from '@/lib/notifications';
 import { bgmService } from '@/services/bgmService';
 import { usePreferencesStore, type BgmTrackPreference } from '@/stores/preferencesStore';
-import type { SessionPayload } from '@/types';
 
 export default function FocusScreen() {
   const router = useRouter();
@@ -227,47 +227,14 @@ export default function FocusScreen() {
     setBgmActive(false);
 
     const snap = getSnapshot();
-    const now = Date.now();
-    const elapsed = (now - snap.startedAt) / 1000;
-    const actualDuration = Math.max(
-      Math.round(elapsed - snap.pauseTotalSec - snap.leftAppTotalSec),
-      0,
-    );
-    const completed = actualDuration >= snap.plannedDuration * 0.9;
-
-    const startedAtISO = new Date(snap.startedAt).toISOString();
-
-    const payload: SessionPayload = {
-      user_id: userId ?? 'unknown',
-      pet_id: resolvedPetId,
-      task_id: snap.taskId?.trim() ? snap.taskId : null,
-      planned_duration: snap.plannedDuration,
-      actual_duration: actualDuration,
-      pause_count: snap.pauseCount,
-      pause_total_sec: Math.round(snap.pauseTotalSec),
-      left_app_count: snap.leftAppCount,
-      left_app_total_sec: Math.round(snap.leftAppTotalSec),
-      completed,
-      early_stop: earlyStop && !completed,
-      started_at: startedAtISO,
-      events: snap.events,
-    };
-
-    const localStats = {
-      actual_duration: actualDuration,
-      pause_count: snap.pauseCount,
-      left_app_count: snap.leftAppCount,
-      started_at: startedAtISO,
-      events: snap.events,
-      old_xp: resolvedPetRecord?.xp ?? storePet?.xp ?? 0,
-      ...(taskTitle ? { task_title: taskTitle } : {}),
-    };
-
-    const durationRatio =
-      snap.plannedDuration > 0
-        ? Math.min(actualDuration / snap.plannedDuration, 1)
-        : 1;
-    const defaultCompletion = earlyStop ? Math.round(durationRatio * 100) : 100;
+    const { payload, localStats, defaultCompletion } = buildSessionTrackingContract({
+      snapshot: snap,
+      userId,
+      petId: resolvedPetId,
+      oldXp: resolvedPetRecord?.xp ?? storePet?.xp ?? 0,
+      earlyStop,
+      taskTitle,
+    });
 
     router.replace({
       pathname: '/(app)/reflection',

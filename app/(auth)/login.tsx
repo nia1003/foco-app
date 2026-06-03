@@ -7,6 +7,7 @@ import {
   Keyboard,
   KeyboardAvoidingView,
   Platform,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -51,10 +52,17 @@ export default function LoginScreen() {
       <AppBackground />
       <KeyboardAvoidingView
         style={{ flex: 1 }}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        keyboardVerticalOffset={0}
       >
         <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
-        <View style={styles.content}>
+        <ScrollView
+          style={{ flex: 1 }}
+          contentContainerStyle={[styles.content, localStyles.scrollContent]}
+          keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
           <FocoBar back />
 
           <View style={styles.cardWrap}>
@@ -118,9 +126,13 @@ export default function LoginScreen() {
               </TouchableOpacity>
             </FrostCard>
           </View>
-        </View>
+        </ScrollView>
         </TouchableWithoutFeedback>
       </KeyboardAvoidingView>
     </View>
   );
 }
+
+const localStyles = StyleSheet.create({
+  scrollContent: { flexGrow: 1, paddingBottom: 40 },
+});
