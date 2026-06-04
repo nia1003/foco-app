@@ -8,7 +8,10 @@ import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import {
   hasRequiredSessionFields,
+  isMissingOptionalSessionColumnError,
+  isMissingSessionTransactionRpcError,
   normalizeSessionRequest,
+  withSessionResultDefaults,
 } from './sessionContract.ts'
 
 const corsHeaders = {
@@ -100,6 +103,165 @@ function calcXP(params: {
 }
 
 // ── 主函式 ───────────────────────────────────────────────────
+async function insertSessionWithOptionalColumnFallback(
+  supabase: any,
+  sessionRow: Record<string, unknown>,
+) {
+  const { data, error } = await supabase
+    .from('sessions')
+    .insert(sessionRow)
+    .select('id')
+    .single()
+
+  if (!error || !isMissingOptionalSessionColumnError(error)) {
+    return { data, error }
+  }
+
+  const legacySessionRow = { ...sessionRow }
+  delete legacySessionRow.events
+  delete legacySessionRow.distraction_reasons
+  delete legacySessionRow.completion_percent
+  delete legacySessionRow.mood_score
+
+  return supabase
+    .from('sessions')
+    .insert(legacySessionRow)
+    .select('id')
+    .single()
+}
+
+async function completeSessionWithoutTransaction(params: {
+  supabase: any
+  userId: string
+  petId: string
+  taskId: string | null
+  plannedDuration: number
+  actualDuration: number
+  pauseCount: number
+  pauseTotalSec: number
+  leftAppCount: number
+  leftAppTotalSec: number
+  completed: boolean
+  earlyStop: boolean
+  focusType: string
+  xpGained: number
+  qualityScore: number
+  startedAt: string | null
+  endedAt: string
+  events: unknown[]
+  distractionReasons: string[]
+  completionPercent: number | null
+  moodScore: number | null
+}) {
+  const {
+    supabase,
+    userId,
+    petId,
+    taskId,
+    plannedDuration,
+    actualDuration,
+    pauseCount,
+    pauseTotalSec,
+    leftAppCount,
+    leftAppTotalSec,
+    completed,
+    earlyStop,
+    focusType,
+    xpGained,
+    qualityScore,
+    startedAt,
+    endedAt,
+    events,
+    distractionReasons,
+    completionPercent,
+    moodScore,
+  } = params
+
+  const { data: pet, error: petError } = await supabase
+    .from('pets')
+    .select('xp, level')
+    .eq('id', petId)
+    .eq('owner_id', userId)
+    .single()
+
+  if (petError || !pet) {
+    throw petError ?? new Error('Selected companion was not found. Please reload pets and try again.')
+  }
+
+  const sessionRow = {
+    user_id: userId,
+    task_id: taskId,
+    planned_duration: plannedDuration,
+    actual_duration: actualDuration,
+    pause_count: pauseCount,
+    pause_total_sec: pauseTotalSec,
+    left_app_count: leftAppCount,
+    left_app_total_sec: leftAppTotalSec,
+    completed,
+    early_stop: earlyStop,
+    focus_type_result: focusType,
+    xp_earned: xpGained,
+    quality_score: qualityScore,
+    started_at: startedAt,
+    ended_at: endedAt,
+    events,
+    distraction_reasons: distractionReasons,
+    completion_percent: completionPercent,
+    mood_score: moodScore,
+  }
+
+  const { data: session, error: sessionError } = await insertSessionWithOptionalColumnFallback(
+    supabase,
+    sessionRow,
+  )
+
+  if (sessionError || !session?.id) {
+    throw sessionError ?? new Error('Could not save session')
+  }
+
+  const levelThresholds = [0, 100, 250, 500, 900]
+  const previousLevel = typeof pet.level === 'number' ? pet.level : 1
+  const previousXp = typeof pet.xp === 'number' ? pet.xp : 0
+  const newXp = previousXp + xpGained
+  const newLevel = Math.min(
+    levelThresholds.reduce((level, threshold, index) => newXp >= threshold ? index + 1 : level, 1),
+    5,
+  )
+  const levelUp = newLevel > previousLevel
+  const xpNextLevel = newLevel < 5 ? levelThresholds[newLevel] : levelThresholds[4]
+
+  const { error: petUpdateError } = await supabase
+    .from('pets')
+    .update({ xp: newXp, level: newLevel })
+    .eq('id', petId)
+    .eq('owner_id', userId)
+
+  if (petUpdateError) throw petUpdateError
+
+  if (taskId && completed) {
+    const { error: taskUpdateError } = await supabase
+      .from('tasks')
+      .update({ status: 'done' })
+      .eq('id', taskId)
+      .eq('user_id', userId)
+
+    if (taskUpdateError) throw taskUpdateError
+  }
+
+  return {
+    session_id: session.id,
+    pet_id: petId,
+    xp_gained: xpGained,
+    new_xp: newXp,
+    new_level: newLevel,
+    level_up: levelUp,
+    focus_type: focusType,
+    xp_next_level: xpNextLevel,
+    quality_score: qualityScore,
+    ended_at: endedAt,
+  }
+}
+
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders })
@@ -188,11 +350,42 @@ serve(async (req) => {
         p_mood_score: mood_score,
       })
 
-    if (transactionError) throw transactionError
+    if (transactionError && !isMissingSessionTransactionRpcError(transactionError)) {
+      throw transactionError
+    }
+
+    const result = transactionError
+      ? await completeSessionWithoutTransaction({
+          supabase,
+          userId: user_id,
+          petId: pet_id,
+          taskId: task_id,
+          plannedDuration: planned_duration,
+          actualDuration: actual_duration,
+          pauseCount: pause_count,
+          pauseTotalSec: pause_total_sec,
+          leftAppCount: left_app_count,
+          leftAppTotalSec: left_app_total_sec,
+          completed,
+          earlyStop: early_stop,
+          focusType,
+          xpGained,
+          qualityScore,
+          startedAt: started_at,
+          endedAt: ended_at,
+          events,
+          distractionReasons: distraction_reasons,
+          completionPercent: completion_percent,
+          moodScore: mood_score,
+        })
+      : transactionResult
+    const responseBody = withSessionResultDefaults(result, {
+      quality_score: qualityScore,
+    })
 
     // ── 3. 回傳（含 quality_score 供前端顯示）────────────────
     return new Response(
-      JSON.stringify(transactionResult),
+      JSON.stringify(responseBody),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
     )
 

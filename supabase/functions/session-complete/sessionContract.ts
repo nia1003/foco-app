@@ -141,3 +141,29 @@ export function isMissingOptionalSessionColumnError(error: unknown): boolean {
     /distraction_reasons|completion_percent|mood_score|events|schema cache|column .* does not exist/i.test(text)
   )
 }
+
+export function isMissingSessionTransactionRpcError(error: unknown): boolean {
+  const record = error as Record<string, unknown> | null
+  const text = [record?.message, record?.details, record?.hint]
+    .filter((value): value is string => typeof value === 'string')
+    .join(' ')
+
+  return /complete_focus_session_transaction/i.test(text) &&
+    /schema cache|could not find the function|function .* does not exist/i.test(text)
+}
+
+export function withSessionResultDefaults(
+  result: unknown,
+  defaults: { quality_score: number },
+): Record<string, unknown> {
+  const normalized =
+    result && typeof result === 'object' && !Array.isArray(result)
+      ? { ...(result as Record<string, unknown>) }
+      : {}
+
+  if (!Number.isFinite(normalized.quality_score)) {
+    normalized.quality_score = defaults.quality_score
+  }
+
+  return normalized
+}

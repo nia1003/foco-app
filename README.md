@@ -146,19 +146,41 @@ xpGained = max(round(base * multiplier), 1)
 
 ## DISC 專注類型
 
-每次計時結束依完成狀態、中斷次數與 Quality Score 判斷風格。DISC 只作為分析分類；XP 是由 Quality Score 影響。
+DISC 目前只用在 Stats 的長期專注人格，不顯示在單次 Analysis / Reward 畫面。單次 session 結果仍由 `quality_score` 驅動；長期人格由 `lib/focusPersonality.ts` 的 `buildFocusPersonality()` 對最近多筆 sessions 做 aggregate 推導。
 
-| 條件 | 類型 |
+主要輸出：
+
+| 欄位 | 說明 |
 |------|------|
-| completed 且 qualityScore >= 75 | conscientiousness |
-| completed 且 pause + leftApp <= 3 | dominance |
-| 未 completed 且 pause + leftApp <= 2 | steadiness |
-| 其他 | influence |
+| `dominantType` | 目前主導專注人格。 |
+| `confidence` | `low` / `medium` / `high`，依 session 數、資料完整度與分數差距決定。 |
+| `typeScores` | 四型 0–100 分，用於 Stats radar 與相似度。 |
+| `reasonChips` | 顯示分類原因，例如最近完成率、平均品質、中斷狀態或趨勢。 |
+| `riskSignals` | 顯示需留意的長期訊號，例如中斷累計偏高或自評與客觀時長落差大。 |
+| `recommendation` | Stats card 的下一步建議。 |
+
+目前四型文案：
+
+| 類型 key | UI 名稱 | 定位 |
+|------|------|------|
+| `conscientiousness` | 精準規劃型 | 重視品質與完成標準。 |
+| `dominance` | 目標推進型 | 擅長用明確終點推進任務。 |
+| `steadiness` | 穩定節奏型 | 靠固定節奏維持長期專注。 |
+| `influence` | 彈性探索型 | 在變動情境中保持動能；不是分心或失敗的代稱。 |
+
+分類 signals：
+
+- 完成可靠度：`completed`、`completion_percent`、`actual_duration / planned_duration`。
+- 專注品質：`quality_score`、近期品質趨勢、品質穩定度。
+- 專注連續性：`pause_count`、`pause_total_sec`、`left_app_count`、`left_app_total_sec`。
+- 反思與 context：`mood_score`、`distraction_reasons` 只作為 reason / risk signals，不單獨決定人格。
+- Outlier guard：單次極端 session 不會直接翻轉人格；最近多筆同方向變化時，dominant personality 才會合理改變。
+- Legacy fallback：舊資料若缺少 aggregate signals，Stats 仍可用舊 `focus_type_result` 比例顯示，但 confidence 會偏保守。
 
 ### 如何測這段
 
 ```bash
-npm.cmd test -- --runInBand __tests__/foco-service.test.ts __tests__/reflection-submit.test.tsx
+npm.cmd test -- --runInBand __tests__/focus-personality.test.ts
 ```
 
 完整測試：

@@ -1,8 +1,45 @@
+import { readFileSync } from 'fs';
+import path from 'path';
+
 import {
   hasRequiredSessionFields,
   isMissingOptionalSessionColumnError,
+  isMissingSessionTransactionRpcError,
   normalizeSessionRequest,
+  withSessionResultDefaults,
 } from '../supabase/functions/session-complete/sessionContract';
+
+const projectRoot = process.cwd();
+
+function readProjectFile(relativePath: string): string {
+  return readFileSync(path.join(projectRoot, relativePath), 'utf8');
+}
+
+function extractRpcParameterNames(edgeFunctionSource: string): string[] {
+  const rpcCall = edgeFunctionSource.match(
+    /\.rpc\('complete_focus_session_transaction',\s*\{([\s\S]*?)\n\s*\}\)/,
+  );
+
+  if (!rpcCall) {
+    throw new Error('Could not find complete_focus_session_transaction RPC call');
+  }
+
+  const names = Array.from(rpcCall[1].matchAll(/^\s*(p_[a-z0-9_]+):/gm), (match) => match[1]);
+  return names.sort();
+}
+
+function extractSqlFunctionParameterNames(migrationSource: string): string[] {
+  const functionSignature = migrationSource.match(
+    /CREATE OR REPLACE FUNCTION public\.complete_focus_session_transaction\(\s*([\s\S]*?)\n\)/,
+  );
+
+  if (!functionSignature) {
+    throw new Error('Could not find complete_focus_session_transaction migration signature');
+  }
+
+  const names = Array.from(functionSignature[1].matchAll(/^\s*(p_[a-z0-9_]+)\s+/gm), (match) => match[1]);
+  return names.sort();
+}
 
 describe('session-complete contract normalization', () => {
   it('falls back safely when old clients omit Phase 2 tracking fields', () => {
@@ -105,5 +142,72 @@ describe('session-complete contract normalization', () => {
         message: 'duplicate key value violates unique constraint',
       }),
     ).toBe(false);
+  });
+
+  it('detects missing transaction RPC schema-cache errors for compatibility fallback', () => {
+    expect(
+      isMissingSessionTransactionRpcError({
+        message:
+          'Could not find the function public.complete_focus_session_transaction(p_actual_duration, p_completed, p_completion_percent, p_distraction_reasons, p_early_stop, p_ended_at, p_events, p_focus_type_result, p_left_app_count, p_left_app_total_sec, p_mood_score, p_pause_count, p_pause_total_sec, p_pet_id, p_planned_duration, p_quality_score, p_started_at, p_task_id, p_user_id, p_xp_earned) in the schema cache',
+      }),
+    ).toBe(true);
+
+    expect(
+      isMissingSessionTransactionRpcError({
+        message: 'duplicate key value violates unique constraint',
+      }),
+    ).toBe(false);
+  });
+
+  it('fills missing backend quality_score before returning session-complete results', () => {
+    const result = withSessionResultDefaults(
+      {
+        session_id: 'session-1',
+        pet_id: 'pet-1',
+        xp_gained: 10,
+        new_xp: 110,
+        new_level: 2,
+        level_up: false,
+        focus_type: 'steadiness',
+        xp_next_level: 250,
+        ended_at: '2026-05-29T00:01:00.000Z',
+      },
+      { quality_score: 85 },
+    );
+
+    expect(result.quality_score).toBe(85);
+  });
+
+  it('keeps the Edge Function RPC payload aligned with the DB transaction signature', () => {
+    const rpcParameterNames = extractRpcParameterNames(
+      readProjectFile('supabase/functions/session-complete/index.ts'),
+    );
+    const sqlParameterNames = extractSqlFunctionParameterNames(
+      readProjectFile('supabase/migrations/20260602000002_complete_session_transaction.sql'),
+    );
+
+    expect(rpcParameterNames).toEqual(sqlParameterNames);
+    expect(rpcParameterNames).toEqual([
+      'p_actual_duration',
+      'p_completed',
+      'p_completion_percent',
+      'p_distraction_reasons',
+      'p_early_stop',
+      'p_ended_at',
+      'p_events',
+      'p_focus_type_result',
+      'p_left_app_count',
+      'p_left_app_total_sec',
+      'p_mood_score',
+      'p_pause_count',
+      'p_pause_total_sec',
+      'p_pet_id',
+      'p_planned_duration',
+      'p_quality_score',
+      'p_started_at',
+      'p_task_id',
+      'p_user_id',
+      'p_xp_earned',
+    ]);
   });
 });
