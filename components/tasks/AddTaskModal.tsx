@@ -307,6 +307,7 @@ export function AddTaskModal({
   const [selectedMinuteIndex, setSelectedMinuteIndex] = useState(11);
   const [timerInputEditing, setTimerInputEditing] = useState(false);
   const [keyboardHeight, setKeyboardHeight] = useState(0);
+  const [timerScrollEnabled, setTimerScrollEnabled] = useState(true);
   const [saving, setSaving] = useState(false);
   const scrollRef = useRef<ScrollView>(null);
   const timerInputEditingRef = useRef(false);
@@ -359,6 +360,7 @@ export function AddTaskModal({
     setSelectedMinuteIndex(defaultDeadline.minuteIndex);
     setTimerInputEditing(false);
     setKeyboardHeight(0);
+    setTimerScrollEnabled(true);
     setSaving(false);
   }, [defaultDeadline.date, defaultDeadline.hourIndex, defaultDeadline.minuteIndex, defaultDeadline.viewMonth, defaultDeadline.viewYear, defaultDurationMin]);
 
@@ -510,6 +512,7 @@ export function AddTaskModal({
               keyboardShouldPersistTaps="handled"
               keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
               nestedScrollEnabled
+              scrollEnabled={timerScrollEnabled}
             >
             {iconPickerOpen ? (
               <>
@@ -638,6 +641,8 @@ export function AddTaskModal({
             <TimerGauge
               value={durationMin}
               onChange={setDurationMin}
+              onDragStart={() => setTimerScrollEnabled(false)}
+              onDragEnd={() => setTimerScrollEnabled(true)}
               onInputFocus={handleTimerInputFocus}
               onInputBlur={handleTimerInputBlur}
             />

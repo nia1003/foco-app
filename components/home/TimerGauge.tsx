@@ -58,8 +58,10 @@ export function TimerGauge({
 
   const pan = useRef(
     PanResponder.create({
-      onStartShouldSetPanResponder: () => true,
-      onMoveShouldSetPanResponder:  () => true,
+      onStartShouldSetPanResponder: () => false,
+      onStartShouldSetPanResponderCapture: () => false,
+      onMoveShouldSetPanResponder:  () => !editing,
+      onMoveShouldSetPanResponderCapture: () => !editing,
       onPanResponderGrant: (_, gs) => {
         dragStart.current = { x: gs.x0, val: valueRef.current };
         onStartRef.current?.();
@@ -142,9 +144,9 @@ export function TimerGauge({
   const pInner = pt(pRad, R - 14);
 
   return (
-    <View style={styles.container}>
+    <View style={styles.container} {...(!editing ? pan.panHandlers : {})}>
       {/* Semicircular dial */}
-      <View style={styles.gaugeSurface} {...(!editing ? pan.panHandlers : {})}>
+      <View style={styles.gaugeSurface}>
         <Svg width={SVG_W} height={SVG_H}>
           <Path d={arcPath} fill="none" stroke="#e4e4e4" strokeWidth={1.5} />
           {ticks}
