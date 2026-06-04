@@ -17,8 +17,8 @@ import {
 import { useSound } from '@/components/SoundProvider';
 import { TimerGauge } from '@/components/home/TimerGauge';
 import { TaskIcon } from '@/components/tasks/TaskIcon';
-import { TaskIconPickerContent } from '@/components/tasks/TaskIconPickerContent';
 import { Fonts } from '@/constants/fonts';
+import { TASK_SVG_ICONS } from '@/constants/taskIcons';
 import { FontSize, FontWeight, Radius, Spacing } from '@/constants/theme';
 import { useAppTheme, type AppTheme } from '@/hooks/useAppTheme';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
@@ -30,6 +30,7 @@ const WHEEL_ITEM_HEIGHT = 34;
 const PURPLE = '#7B61FF';
 const PURPLE_SOFT = 'rgba(123,97,255,0.18)';
 const PURPLE_BORDER = 'rgba(123,97,255,0.28)';
+const ICON_ROWS = 3;
 const MINUTE_OPTIONS = Array.from({ length: 12 }, (_, i) => i * 5);
 const HOUR_OPTIONS = Array.from({ length: 24 }, (_, i) => i);
 const WEEKDAYS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
@@ -296,7 +297,6 @@ export function AddTaskModal({
   const [title, setTitle] = useState('');
   const [memo, setMemo] = useState('');
   const [icon, setIcon] = useState<TaskIconValue>(DEFAULT_TASK_ICON);
-  const [iconPickerOpen, setIconPickerOpen] = useState(false);
   const [durationMin, setDurationMin] = useState(defaultDurationMin);
   const [hasDeadline, setHasDeadline] = useState(false);
   const [deadlineAt, setDeadlineAt] = useState<string | null>(null);
@@ -320,6 +320,13 @@ export function AddTaskModal({
     () => MINUTE_OPTIONS.map((minute) => ({ label: pad2(minute), value: minute })),
     [],
   );
+  const iconColumns = useMemo(() => {
+    const columns: typeof TASK_SVG_ICONS[] = [];
+    for (let index = 0; index < TASK_SVG_ICONS.length; index += ICON_ROWS) {
+      columns.push(TASK_SVG_ICONS.slice(index, index + ICON_ROWS));
+    }
+    return columns;
+  }, []);
 
   const defaultDeadline = useMemo(() => {
     const date = new Date();
@@ -349,7 +356,6 @@ export function AddTaskModal({
     setTitle('');
     setMemo('');
     setIcon(DEFAULT_TASK_ICON);
-    setIconPickerOpen(false);
     setDurationMin(defaultDurationMin);
     setHasDeadline(false);
     setDeadlineAt(null);
@@ -514,33 +520,6 @@ export function AddTaskModal({
               nestedScrollEnabled
               scrollEnabled={timerScrollEnabled}
             >
-            {iconPickerOpen ? (
-              <>
-                <TouchableOpacity
-                  style={styles.backRow}
-                  onPress={() => {
-                    play('tap');
-                    setIconPickerOpen(false);
-                  }}
-                  activeOpacity={0.7}
-                >
-                  <Text style={styles.backText}>{'< Back'}</Text>
-                </TouchableOpacity>
-                <TaskIconPickerContent
-                  value={icon}
-                  onChange={setIcon}
-                  accentColor={PURPLE}
-                  accentBg={PURPLE_SOFT}
-                  accentBorder={PURPLE_BORDER}
-                  accentText={colors.white}
-                  onDone={() => {
-                    play('tap');
-                    setIconPickerOpen(false);
-                  }}
-                />
-              </>
-            ) : (
-              <>
             <View style={styles.headerRow}>
               <View style={styles.headerCopy}>
                 <Text style={styles.title}>+ Task</Text>
@@ -559,22 +538,36 @@ export function AddTaskModal({
               </View>
             </View>
 
-            <TouchableOpacity
-              style={styles.iconRow}
-              onPress={() => {
-                play('tap');
-                setIconPickerOpen(true);
-              }}
-              activeOpacity={0.8}
+            <Text style={styles.timerLabel}>choose icon</Text>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.iconChoiceRow}
+              keyboardShouldPersistTaps="handled"
+              nestedScrollEnabled
             >
-              <View style={styles.iconPreview}>
-                <TaskIcon icon={icon} size={26} />
-              </View>
-              <View style={styles.iconCopy}>
-                <Text style={styles.iconLabel}>Task icon</Text>
-                <Text style={styles.iconHint}>Tap to choose an icon</Text>
-              </View>
-            </TouchableOpacity>
+              {iconColumns.map((column, columnIndex) => (
+                <View key={`icon-column-${columnIndex}`} style={styles.iconChoiceColumn}>
+                  {column.map(({ id }) => {
+                    const nextIcon: TaskIconValue = { type: 'svg', value: id };
+                    const selected = icon.type === 'svg' && icon.value === id;
+                    return (
+                      <TouchableOpacity
+                        key={id}
+                        style={[styles.iconChoice, selected && styles.iconChoiceActive]}
+                        onPress={() => {
+                          play('tap');
+                          setIcon(nextIcon);
+                        }}
+                        activeOpacity={0.75}
+                      >
+                        <TaskIcon icon={nextIcon} size={22} />
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+              ))}
+            </ScrollView>
 
             <TextInput
               style={styles.input}
@@ -663,8 +656,6 @@ export function AddTaskModal({
                 <Text style={styles.createText}>{saving ? 'Saving...' : 'Create'}</Text>
               </TouchableOpacity>
             </View>
-              </>
-            )}
             </ScrollView>
           </Pressable>
         </Pressable>
@@ -722,47 +713,26 @@ function createStyles({ colors, surfaces, isDark }: AppTheme) {
     color: colors.inkFaint,
     letterSpacing: 0.2,
   },
-  backRow: {
-    alignSelf: 'flex-start',
-    marginBottom: Spacing.md,
+  iconChoiceRow: {
+    gap: Spacing.md,
+    paddingBottom: Spacing.xl,
   },
-  backText: {
-    fontSize: FontSize.sm,
-    fontWeight: FontWeight.bold,
-    color: PURPLE,
+  iconChoiceColumn: {
+    gap: Spacing.md,
   },
-  iconRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.lg,
-    paddingVertical: Spacing.md,
-    paddingHorizontal: Spacing.lg,
-    borderRadius: Radius.lg,
-    backgroundColor: PURPLE_SOFT,
-    borderWidth: 1,
-    borderColor: PURPLE_BORDER,
-    marginBottom: Spacing.xl,
-  },
-  iconPreview: {
+  iconChoice: {
     width: 48,
     height: 48,
     borderRadius: Radius.md,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: surfaces.modalSheetBg,
+    backgroundColor: surfaces.modalInsetBg,
+    borderWidth: 1,
+    borderColor: surfaces.dividerStrong,
   },
-  iconCopy: {
-    flex: 1,
-  },
-  iconLabel: {
-    fontSize: FontSize.sm,
-    fontWeight: FontWeight.bold,
-    color: colors.ink,
-  },
-  iconHint: {
-    fontSize: FontSize.xs,
-    color: colors.inkFaint,
-    marginTop: 2,
+  iconChoiceActive: {
+    backgroundColor: PURPLE_SOFT,
+    borderColor: PURPLE_BORDER,
   },
   input: {
     fontSize: FontSize.base,

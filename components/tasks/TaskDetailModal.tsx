@@ -16,7 +16,6 @@ import {
 import { useSound } from '@/components/SoundProvider';
 import { TimerGauge } from '@/components/home/TimerGauge';
 import { TaskIcon } from '@/components/tasks/TaskIcon';
-import { TaskIconPickerContent } from '@/components/tasks/TaskIconPickerContent';
 import { DEFAULT_TASK_ICON, resolveTaskIcon, type TaskIconValue } from '@/lib/taskIcon';
 import { useAuthStore } from '@/stores/authStore';
 import { usePetStore } from '@/stores/petStore';
@@ -24,13 +23,14 @@ import { usePreferencesStore } from '@/stores/preferencesStore';
 import { useTaskStore } from '@/stores/taskStore';
 import { mockPets } from '@/data/mockData';
 import { useFocusLaunch } from '@/hooks/useFocusLaunch';
-import { DEFAULT_TASK_ICON_ID } from '@/constants/taskIcons';
+import { DEFAULT_TASK_ICON_ID, TASK_SVG_ICONS } from '@/constants/taskIcons';
 import type { FocusQuickSetupValue } from '@/components/home/FocusQuickSetup';
 import { updateTask as updateTaskApi } from '@/services/focoService';
 import type { Task } from '@/types';
 
 const INK = '#1a1622';
 const WHEEL_ITEM_HEIGHT = 34;
+const ICON_ROWS = 3;
 const MINUTE_OPTIONS = Array.from({ length: 12 }, (_, i) => i * 5);
 const HOUR_OPTIONS = Array.from({ length: 24 }, (_, i) => i);
 const WEEKDAYS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
@@ -283,7 +283,6 @@ export function TaskDetailModal({ visible, taskId, onClose }: Props) {
   const [title, setTitle] = useState('');
   const [memo, setMemo] = useState('');
   const [icon, setIcon] = useState<TaskIconValue>(DEFAULT_TASK_ICON);
-  const [iconPickerOpen, setIconPickerOpen] = useState(false);
   const [durationMin, setDurationMin] = useState(focusDurationMin);
   const [hasDeadline, setHasDeadline] = useState(false);
   const [deadlineAt, setDeadlineAt] = useState<string | null>(null);
@@ -307,6 +306,13 @@ export function TaskDetailModal({ visible, taskId, onClose }: Props) {
     () => MINUTE_OPTIONS.map((minute) => ({ label: pad2(minute), value: minute })),
     [],
   );
+  const iconColumns = useMemo(() => {
+    const columns: typeof TASK_SVG_ICONS[] = [];
+    for (let index = 0; index < TASK_SVG_ICONS.length; index += ICON_ROWS) {
+      columns.push(TASK_SVG_ICONS.slice(index, index + ICON_ROWS));
+    }
+    return columns;
+  }, []);
 
   const currentHourIndex = clampIndex(selectedHourIndex, hourOptions.length);
   const currentMinuteIndex = clampIndex(selectedMinuteIndex, minuteOptions.length);
@@ -328,7 +334,6 @@ export function TaskDetailModal({ visible, taskId, onClose }: Props) {
     setTitle(sourceTask.title);
     setMemo(sourceTask.memo ?? '');
     setIcon(resolveTaskIcon(sourceTask));
-    setIconPickerOpen(false);
     setDurationMin(sourceTask.duration_min);
     setHasDeadline(Boolean(taskDeadline));
     setDeadlineAt(sourceTask.deadline_at ?? null);
@@ -523,29 +528,7 @@ export function TaskDetailModal({ visible, taskId, onClose }: Props) {
             nestedScrollEnabled
             scrollEnabled={timerScrollEnabled}
           >
-            {iconPickerOpen ? (
-              <>
-                <TouchableOpacity
-                  style={styles.backRow}
-                  onPress={() => {
-                    play('tap');
-                    setIconPickerOpen(false);
-                  }}
-                  activeOpacity={0.7}
-                >
-                  <Text style={styles.backText}>{'< Back'}</Text>
-                </TouchableOpacity>
-                <TaskIconPickerContent
-                  value={icon}
-                  onChange={setIcon}
-                  onDone={() => {
-                    play('tap');
-                    setIconPickerOpen(false);
-                  }}
-                />
-              </>
-            ) : (
-              <>
+            <>
                 <View style={styles.headerRow}>
                   <View style={styles.headerCopy}>
                     <Text style={styles.title}>Task Details</Text>
@@ -564,22 +547,36 @@ export function TaskDetailModal({ visible, taskId, onClose }: Props) {
                   </View>
                 </View>
 
-                <TouchableOpacity
-                  style={styles.iconRow}
-                  onPress={() => {
-                    play('tap');
-                    setIconPickerOpen(true);
-                  }}
-                  activeOpacity={0.8}
+                <Text style={styles.timerLabel}>choose icon</Text>
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={styles.iconChoiceRow}
+                  keyboardShouldPersistTaps="handled"
+                  nestedScrollEnabled
                 >
-                  <View style={styles.iconPreview}>
-                    <TaskIcon icon={icon} size={26} />
-                  </View>
-                  <View style={styles.iconCopy}>
-                    <Text style={styles.iconLabel}>Task icon</Text>
-                    <Text style={styles.iconHint}>Tap to choose an icon</Text>
-                  </View>
-                </TouchableOpacity>
+                  {iconColumns.map((column, columnIndex) => (
+                    <View key={`icon-column-${columnIndex}`} style={styles.iconChoiceColumn}>
+                      {column.map(({ id }) => {
+                        const nextIcon: TaskIconValue = { type: 'svg', value: id };
+                        const selected = icon.type === 'svg' && icon.value === id;
+                        return (
+                          <TouchableOpacity
+                            key={id}
+                            style={[styles.iconChoice, selected && styles.iconChoiceActive]}
+                            onPress={() => {
+                              play('tap');
+                              setIcon(nextIcon);
+                            }}
+                            activeOpacity={0.75}
+                          >
+                            <TaskIcon icon={nextIcon} size={22} />
+                          </TouchableOpacity>
+                        );
+                      })}
+                    </View>
+                  ))}
+                </ScrollView>
 
                 <TextInput
                   style={styles.input}
@@ -666,7 +663,6 @@ export function TaskDetailModal({ visible, taskId, onClose }: Props) {
                   </TouchableOpacity>
                 </View>
               </>
-            )}
           </ScrollView>
         </Pressable>
       </Pressable>
@@ -718,47 +714,26 @@ const styles = StyleSheet.create({
     color: 'rgba(26,22,34,0.55)',
     letterSpacing: 0.2,
   },
-  backRow: {
-    alignSelf: 'flex-start',
-    marginBottom: 10,
+  iconChoiceRow: {
+    gap: 8,
+    paddingBottom: 16,
   },
-  backText: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: '#7C4DCC',
+  iconChoiceColumn: {
+    gap: 8,
   },
-  iconRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-    borderRadius: 16,
-    backgroundColor: '#F0EAF8',
-    borderWidth: 1,
-    borderColor: 'rgba(124,77,204,0.15)',
-    marginBottom: 16,
-  },
-  iconPreview: {
+  iconChoice: {
     width: 48,
     height: 48,
     borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#F0EAF8',
+    borderWidth: 1,
+    borderColor: 'rgba(124,77,204,0.15)',
   },
-  iconCopy: {
-    flex: 1,
-  },
-  iconLabel: {
-    fontSize: 14,
-    fontWeight: '800',
-    color: INK,
-  },
-  iconHint: {
-    fontSize: 12,
-    color: 'rgba(26,22,34,0.45)',
-    marginTop: 2,
+  iconChoiceActive: {
+    backgroundColor: 'rgba(124,77,204,0.18)',
+    borderColor: 'rgba(124,77,204,0.45)',
   },
   input: {
     fontSize: 16,
