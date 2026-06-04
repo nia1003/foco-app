@@ -121,6 +121,41 @@ describe('completeSession', () => {
     await expect(completeSession(payload)).rejects.toThrow('score data was invalid');
   });
 
+  it('reloads saved-session quality_score when the Edge Function response omits it', async () => {
+    jest.mocked(global.fetch).mockResolvedValueOnce({
+      ok: true,
+      json: () =>
+        Promise.resolve({
+          session_id: 'session-1',
+          pet_id: 'pet-1',
+          xp_gained: 10,
+          new_xp: 110,
+          new_level: 2,
+          level_up: false,
+          focus_type: 'steadiness',
+          xp_next_level: 250,
+          ended_at: '2026-05-29T00:01:00.000Z',
+        }),
+    } as Response);
+
+    const single = jest.fn(() => Promise.resolve({
+      data: { quality_score: 85 },
+      error: null,
+    }));
+    const eqUser = jest.fn(() => ({ single }));
+    const eqId = jest.fn(() => ({ eq: eqUser }));
+    const select = jest.fn(() => ({ eq: eqId }));
+    jest.mocked(supabase.from).mockReturnValueOnce({ select } as any);
+
+    const result = await completeSession(payload);
+
+    expect(supabase.from).toHaveBeenCalledWith('sessions');
+    expect(select).toHaveBeenCalledWith('quality_score');
+    expect(eqId).toHaveBeenCalledWith('id', 'session-1');
+    expect(eqUser).toHaveBeenCalledWith('user_id', 'user-1');
+    expect(result.quality_score).toBe(85);
+  });
+
   it('reads Phase 2 tracking fields for dashboard aggregation', async () => {
     const limit = jest.fn(() => Promise.resolve({
       data: [

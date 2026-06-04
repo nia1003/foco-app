@@ -41,6 +41,44 @@ function assertValidSessionResult(payload: SessionPayload, result: SessionResult
   }
 }
 
+async function hydrateSessionResultScore(
+  payload: SessionPayload,
+  result: SessionResult,
+): Promise<SessionResult> {
+  if (Number.isFinite(result.quality_score) && result.quality_score >= 0 && result.quality_score <= 100) {
+    return result;
+  }
+
+  if (typeof result.quality_score === 'number') {
+    return result;
+  }
+
+  if (!result.session_id) {
+    return result;
+  }
+
+  const { data, error } = await supabase
+    .from('sessions')
+    .select('quality_score')
+    .eq('id', result.session_id)
+    .eq('user_id', payload.user_id)
+    .single();
+
+  if (error) {
+    return result;
+  }
+
+  const qualityScore = (data as { quality_score?: unknown } | null)?.quality_score;
+  if (!Number.isFinite(qualityScore) || (qualityScore as number) < 0 || (qualityScore as number) > 100) {
+    return result;
+  }
+
+  return {
+    ...result,
+    quality_score: qualityScore as number,
+  };
+}
+
 // ── pet-chat（呼叫 Supabase Edge Function → Together AI）────
 export async function chatWithPet(petId: string, message: string): Promise<string> {
   const { data, error } = await supabase.functions.invoke('pet-chat', {
@@ -95,7 +133,7 @@ export async function completeSession(payload: SessionPayload): Promise<SessionR
     throw new Error(msg || 'session-complete failed');
   }
 
-  const result = await res.json() as SessionResult;
+  const result = await hydrateSessionResultScore(payload, await res.json() as SessionResult);
   assertValidSessionResult(payload, result);
   return result;
 }
