@@ -47,10 +47,8 @@ const { width: SCREEN_W } = Dimensions.get('window');
 // scrollContent paddingHorizontal 18×2 + chartCard padding 22×2 = 80
 const CHART_W = SCREEN_W - 80;
 
-const NAV_COL_W     = 108;
-const DASH_GAP      = 10;
-const DASH_LEFT_W   = SCREEN_W - 36 - DASH_GAP - NAV_COL_W;
-const CHART_W_INNER = DASH_LEFT_W - 28;
+// scrollContent pad 18×2 + dashboardCard pad 14×2 = 64
+const CHART_W_INNER = SCREEN_W - 64;
 
 // ── DISC config ──────────────────────────────────────────────────
 // ── Brand palette ─────────────────────────────────────────────
@@ -959,13 +957,48 @@ export default function StatsScreen() {
         </View>
 
         {/* ── Main Dashboard ──────────────────────────── */}
-        <View style={styles.dashboardRow}>
-          {/* Left: content card */}
-          <View style={[styles.dashboardLeft, styles.flatCard]}>
-            <View style={styles.dashboardLeftCard}>
+        <View style={styles.section}>
+          <View style={styles.flatCard}>
+            <View style={styles.dashboardCard}>
+
+              {/* Horizontal tab switcher */}
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.dashboardTabsRow}
+                style={styles.dashboardTabsScroll}
+              >
+                {(
+                  [
+                    { key: 'history'   as const, label: 'Focus History'   },
+                    { key: 'breakdown' as const, label: 'Focus Breakdown' },
+                    { key: 'ranking'   as const, label: 'Ranking'         },
+                  ] as const
+                ).map(({ key, label }) => (
+                  <TouchableOpacity
+                    key={key}
+                    style={[
+                      styles.dashboardTab,
+                      dashboardTab === key && styles.dashboardTabActive,
+                    ]}
+                    onPress={() => setDashboardTab(key)}
+                    activeOpacity={0.8}
+                  >
+                    <Text
+                      style={[
+                        styles.dashboardTabLabel,
+                        dashboardTab === key && styles.dashboardTabLabelActive,
+                      ]}
+                    >
+                      {label}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </ScrollView>
+
+              {/* Focus History content */}
               {dashboardTab === 'history' && (
                 <>
-                  <Text style={styles.chartTitle}>Focus History</Text>
                   <View style={styles.periodModes}>
                     {(
                       [
@@ -1037,11 +1070,9 @@ export default function StatsScreen() {
                 </>
               )}
 
+              {/* Focus Breakdown content */}
               {dashboardTab === 'breakdown' && (
                 <>
-                  <Text style={[styles.chartTitle, styles.chartTitleLeft]}>
-                    Focus Breakdown
-                  </Text>
                   <View style={styles.periodModes}>
                     {(
                       [
@@ -1075,40 +1106,12 @@ export default function StatsScreen() {
                 </>
               )}
 
+              {/* Ranking content */}
               {dashboardTab === 'ranking' && (
                 <LeaderboardCard currentUserId={userId} useMock={!userId} embedded />
               )}
-            </View>
-          </View>
 
-          {/* Right: nav tabs */}
-          <View style={styles.dashboardNavCol}>
-            {(
-              [
-                { key: 'history'   as const, label: 'Focus\nHistory'   },
-                { key: 'breakdown' as const, label: 'Focus\nBreakdown' },
-                { key: 'ranking'   as const, label: 'Ranking'          },
-              ] as const
-            ).map(({ key, label }) => (
-              <TouchableOpacity
-                key={key}
-                style={[
-                  styles.dashboardNavBtn,
-                  dashboardTab === key && styles.dashboardNavBtnActive,
-                ]}
-                onPress={() => setDashboardTab(key)}
-                activeOpacity={0.8}
-              >
-                <Text
-                  style={[
-                    styles.dashboardNavLabel,
-                    dashboardTab === key && styles.dashboardNavLabelActive,
-                  ]}
-                >
-                  {label}
-                </Text>
-              </TouchableOpacity>
-            ))}
+            </View>
           </View>
         </View>
 

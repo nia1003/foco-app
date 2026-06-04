@@ -318,38 +318,30 @@ export function createStatsStyles({ colors, surfaces, screenBg }: AppTheme) {
       letterSpacing: 2,
     },
 
-    dashboardRow: {
-      flexDirection: 'row',
-      gap: 10,
-      marginTop: 12,
-      alignItems: 'flex-start',
-    },
-    dashboardLeft: { flex: 1 },
-    dashboardLeftCard: { padding: 14, paddingTop: 18 },
-    dashboardNavCol: { width: 108, gap: 8 },
-    dashboardNavBtn: {
-      borderRadius: 12,
+    dashboardCard: { padding: 14, paddingTop: 16 },
+    dashboardTabsScroll: { marginBottom: 14 },
+    dashboardTabsRow: { flexDirection: 'row', gap: 8 },
+    dashboardTab: {
+      paddingHorizontal: 14,
+      paddingVertical: 7,
+      borderRadius: 9999,
       backgroundColor: surfaces.panelBg,
       borderWidth: 1,
       borderColor: 'rgba(26,22,34,0.10)',
-      paddingHorizontal: 10,
-      paddingVertical: 12,
-      alignItems: 'center',
-      justifyContent: 'center',
-      minHeight: 54,
     },
-    dashboardNavBtnActive: {
-      borderColor: 'rgba(155,89,208,0.35)',
-      backgroundColor: 'rgba(236,197,254,0.20)',
+    dashboardTabActive: {
+      backgroundColor: surfaces.ctaBg,
+      borderColor: surfaces.ctaBg,
     },
-    dashboardNavLabel: {
-      fontSize: 12,
-      fontWeight: '600',
+    dashboardTabLabel: {
+      fontSize: 13,
+      fontWeight: '500',
       color: colors.inkSoft,
-      textAlign: 'center',
-      lineHeight: 16,
     },
-    dashboardNavLabelActive: { color: colors.pinkText },
+    dashboardTabLabelActive: {
+      color: surfaces.ctaText,
+      fontWeight: '600',
+    },
   });
 }
 
