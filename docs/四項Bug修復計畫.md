@@ -679,6 +679,12 @@ Phase 3E 結果（2026-06-03）：
 2. 檢查 My Task 列表資料來源、filter 條件、排序、pagination / cache / store refresh 是否漏掉新項目。
 3. 分開確認新增成功但 UI 未刷新、insert 寫入失敗、或 task 被錯誤歸到其他狀態。
 
+修復結果：
+
+- `app/(app)/missions/index.tsx` 的 My Task 新增成功後，除了寫入 `taskStore.addTask()`，也會切到新增 task 實際所屬的 `category` tab。
+- root cause 是新增 task 成功寫入 store，但 My Task 畫面仍停在原本 tab；例如在 Deadline tab 新增沒有 deadline 的 task 時，該 task 被正確歸到 Daily tab，卻被當前 tab filter 隱藏。
+- 修復不改 `createTask()`、`getTasks()`、task schema、Home task list 或 Focus 選 task 的資料來源。
+
 驗收項目：
 
 - 新增 task 成功後，My Task 列表立即或在明確 refresh 後顯示該 task。
@@ -768,6 +774,6 @@ Manual smoke test 視 bug 範圍選跑：
 | Phase 4 - 鍵盤遮擋輸入區塊 | 已完成實作 | 已補 login / signup / profile / Home task modal / reflection 的 keyboard avoiding 或 scroll 行為；需 iOS / Android manual smoke |
 | Phase 5A - 滑動寵物卡順暢度可再優化 | 計畫完成，未實作 | 待診斷 pet card swipe / renderer / animation re-render，先做 manual smoke 定位不順暢來源 |
 | Phase 5B - Pause 按下去的時候會需要比較長的時間加載 | 計畫完成，未實作 | 待診斷 Focus pause handler、timer state、tracking event 與 UI immediate feedback |
-| Phase 5C - My Task 新增 task 後不會出現在 My Task 中 | 計畫完成，未實作 | 待診斷 task insert response、My Task list refresh、filter / sort / cache / store sync |
+| Phase 5C - My Task 新增 task 後不會出現在 My Task 中 | 已完成實作 | My Task 新增成功後會寫入 task store，並切到新 task 的 category tab，避免新增成功但被目前 tab filter 隱藏；typecheck 通過，仍需真機 smoke |
 | Phase 6 - 整體回歸測試 | 未開始 | 待補 |
 | Phase 7 - 文件、開發日誌與交付檢查 | 未開始 | 待補 |

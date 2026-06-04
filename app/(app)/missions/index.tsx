@@ -224,7 +224,11 @@ export default function MissionsScreen() {
         defaultDurationMin={focusDurationMin}
         userId={userId}
         onClose={() => setAddTaskOpen(false)}
-        onCreated={(task) => { addTask(task); }}
+        onCreated={(task) => {
+          addTask(task);
+          setTab(task.category ?? 'task');
+          setAddTaskOpen(false);
+        }}
       />
 
       <TaskDetailModal
