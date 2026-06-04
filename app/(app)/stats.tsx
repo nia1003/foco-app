@@ -13,6 +13,7 @@ import Svg, {
   Line as SvgLine,
   Polygon,
   Polyline,
+  Rect,
   Text as SvgText,
 } from 'react-native-svg';
 import { useRouter } from 'expo-router';
@@ -702,88 +703,88 @@ function sessionTimeOfDay(isoStr: string): string {
 }
 
 // ── Line Chart ───────────────────────────────────────────────────
-function LineChart({
+function HistoryBarChart({
   chartStats,
   selectedIndex,
   onSelect,
-  hideDotWhenEmpty = false,
-  width = CHART_W,
+  width = CHART_W_INNER,
 }: {
   chartStats: DayStat[];
   selectedIndex: number;
   onSelect: (i: number) => void;
-  hideDotWhenEmpty?: boolean;
   width?: number;
 }) {
-  const { colors, isDark } = useAppTheme();
+  const { colors } = useAppTheme();
   const lcStyles = useThemedStyles(createLineChartLabelStyles);
-  const W = width;
-  const H = 80;
-  const PAD_TOP = 22;
-  const n = chartStats.length;
-  const PAD_X = W / (2 * Math.max(n, 1));
-  const innerW = W - PAD_X * 2;
-  const svgH = H + PAD_TOP + 8;
 
+  const n = chartStats.length;
   if (n === 0) return null;
 
+  const W = width;
+  const CHART_H = 80;
+  const PAD_TOP = 20;
+  const svgH = CHART_H + PAD_TOP;
+  const spacing = W / n;
+  const barW = spacing * 0.55;
+  const barR = barW / 2;
+
   const MAX = Math.max(...chartStats.map((d) => d.hours), 0.1);
-  const xDivisor = Math.max(n - 1, 1);
-
-  const pts = chartStats.map((d, i) => ({
-    x: PAD_X + (i / xDivisor) * innerW,
-    y: PAD_TOP + (1 - d.hours / MAX) * H,
-  }));
-
-  const polylineStr = pts.map((p) => `${p.x},${p.y}`).join(' ');
-
-  const areaStr = [
-    ...pts.map((p) => `${p.x},${p.y}`),
-    `${pts[n - 1].x},${PAD_TOP + H + 4}`,
-    `${pts[0].x},${PAD_TOP + H + 4}`,
-  ].join(' ');
+  const allZero = chartStats.every((d) => d.hours === 0);
+  const maxIndex = allZero
+    ? -1
+    : chartStats.reduce((mi, d, i) => (d.hours > chartStats[mi].hours ? i : mi), 0);
 
   return (
     <View>
       <Svg width={W} height={svgH}>
-        {/* Gradient-like area fill */}
-        <Polygon
-          points={areaStr}
-          fill="rgba(236,197,254,0.25)"
-        />
+        {chartStats.map((d, i) => {
+          const bx = spacing * i + (spacing - barW) / 2;
+          const rawH = (d.hours / MAX) * CHART_H;
+          const bh = d.hours > 0 ? Math.max(rawH, barR * 2) : 0;
+          const by = PAD_TOP + CHART_H - bh;
+          const isMax = i === maxIndex;
+          const isSelected = i === selectedIndex;
+          const barColor = isMax ? C_LIME : 'rgba(230,255,151,0.38)';
 
-        <Polyline
-          points={polylineStr}
-          fill="none"
-          stroke={C_PURPLE}
-          strokeWidth={2.5}
-          strokeLinejoin="round"
-          strokeLinecap="round"
-        />
-
-        {pts.map((p, i) => {
-          const isEmpty = hideDotWhenEmpty &&
-            chartStats[i].hours === 0 &&
-            chartStats[i].day === '';
-          if (isEmpty) return null;
-          return i === selectedIndex ? (
+          return (
             <React.Fragment key={i}>
-              <Circle cx={p.x} cy={p.y} r={12} fill="rgba(236,197,254,0.20)" />
-              <Circle cx={p.x} cy={p.y} r={5.5} fill={C_PURPLE} />
+              {/* Background track */}
+              <Rect
+                x={bx} y={PAD_TOP}
+                width={barW} height={CHART_H}
+                rx={barR}
+                fill="rgba(0,0,0,0.05)"
+                onPress={() => onSelect(i)}
+              />
+              {/* Value bar */}
+              {bh > 0 && (
+                <Rect
+                  x={bx} y={by}
+                  width={barW} height={bh}
+                  rx={barR}
+                  fill={barColor}
+                  onPress={() => onSelect(i)}
+                />
+              )}
+              {/* Tooltip — only when selected */}
+              {isSelected && d.hours > 0 && (
+                <SvgText
+                  x={bx + barW / 2}
+                  y={by - 5}
+                  textAnchor="middle"
+                  fontSize={10}
+                  fontWeight="700"
+                  fill={colors.ink}
+                >
+                  {`${Math.round(d.hours * 10) / 10}h`}
+                </SvgText>
+              )}
             </React.Fragment>
-          ) : (
-            <Circle
-              key={i}
-              cx={p.x}
-              cy={p.y}
-              r={3.5}
-              fill="rgba(236,197,254,0.60)"
-            />
           );
         })}
       </Svg>
 
-      {/* Tap targets + day labels */}
+      {/* X-axis labels */}
       <View style={lcStyles.dayRow}>
         {chartStats.map((d, i) => (
           <TouchableOpacity
@@ -796,7 +797,7 @@ function LineChart({
               numberOfLines={1}
               style={[
                 lcStyles.dayLabel,
-                i === selectedIndex && lcStyles.dayLabelActive,
+                (i === maxIndex || i === selectedIndex) && lcStyles.dayLabelActive,
               ]}
             >
               {d.day}
@@ -1148,11 +1149,10 @@ export default function StatsScreen() {
                       </TouchableOpacity>
                     </View>
 
-                    <LineChart
+                    <HistoryBarChart
                       chartStats={historyStats}
                       selectedIndex={historySelectedIdx}
                       onSelect={setHistorySelectedIdx}
-                      hideDotWhenEmpty={historyTab === 'daily'}
                       width={CHART_W_INNER}
                     />
                     {historyStats[historySelectedIdx] && (
