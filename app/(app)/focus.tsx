@@ -36,29 +36,28 @@ export default function FocusScreen() {
     taskId,
     petId: paramPetId,
     taskTitle,
+    staticPetId,
   } = useLocalSearchParams<{
     durationMin?: string;
     taskId?: string;
     petId?: string;
     taskTitle?: string;
+    staticPetId?: string;
   }>();
+  
   const { userId } = useAuthStore();
   const { activePet: storePet, pets: allPets } = usePetStore();
-  // Saving requires a real Supabase pet id; display-only fallbacks must not reach the API.
+  
   const resolvedPetId =
     resolveLaunchPetId({ requestedPetId: paramPetId, pets: allPets, activePet: storePet }) ??
     'unknown';
   const resolvedTaskId = taskId?.trim() ? taskId : null;
   const durationSeconds = Number(durationMin) * 60;
 
-  // Resolve pet definition for 3D render — use the param pet, not necessarily activePet
-  const resolvedPetRecord =
-    allPets.find((p) => p.id === resolvedPetId) ?? storePet;
-  const activePetDef =
-    (resolvedPetRecord
-      ? PETS.find((p) => p.id === resolvedPetRecord.name.toLowerCase()) ??
-        PETS.find((p) => p.id === 'xingwang')
-      : PETS.find((p) => p.id === 'xingwang')) ?? PETS[0];
+  const rawTargetName = (staticPetId || paramPetId || storePet?.name || 'chick').toLowerCase().trim();
+  const activePetDef = PETS.find((p) => p.id === rawTargetName || p.name.toLowerCase() === rawTargetName) ?? PETS.find((p) => p.id === 'chick') ?? PETS[0];
+  
+  const resolvedPetRecord = allPets.find((p) => p.id === resolvedPetId) ?? storePet;
 
   const { play, playToggle } = useSound();
   const { screenBg, colors, surfaces } = useAppTheme();
@@ -72,14 +71,11 @@ export default function FocusScreen() {
   const [showBgmSheet, setShowBgmSheet] = React.useState(false);
   const [submitting, setSubmitting] = React.useState(false);
   const [bgmActive, setBgmActive] = React.useState(false);
-  /** BGM for this focus visit only — changing it must not reset the timer. */
   const [sessionBgmTrack, setSessionBgmTrack] = React.useState<BgmTrackPreference | null>(null);
   const [sessionBgmVolume, setSessionBgmVolume] = React.useState<number | null>(null);
   const sessionBgmReady = sessionBgmTrack !== null && sessionBgmVolume !== null;
 
-  // Use a ref so handleEnd always reads the latest value and stale closures can't freeze the screen
   const submittingRef = useRef(false);
-
   const floatAnim = useRef(new Animated.Value(0)).current;
   const scaleAnim = useRef(new Animated.Value(1)).current;
 
@@ -144,7 +140,6 @@ export default function FocusScreen() {
     sessionBgmTrack,
   ]);
 
-  // Timer + session lifecycle only (never depend on BGM prefs).
   useFocusEffect(
     useCallback(() => {
       setTaskId(resolvedTaskId);
@@ -168,20 +163,17 @@ export default function FocusScreen() {
     }, [durationSeconds, resolvedTaskId]),
   );
 
-  // Hydrate session BGM if prefs load after mount (does not restart timer).
   useEffect(() => {
     if (!prefsHydrated || sessionBgmReady) return;
     setSessionBgmTrack(bgmTrackPref);
     setSessionBgmVolume(bgmVolumePref);
   }, [prefsHydrated, sessionBgmReady, bgmTrackPref, bgmVolumePref]);
 
-  // Volume-only updates during focus (no timer / session impact).
   useEffect(() => {
     if (!sessionBgmReady || phase !== 'timer') return;
     void bgmService.setVolume(sessionBgmVolume);
   }, [sessionBgmVolume, sessionBgmReady, phase]);
 
-  // Play / switch / stop BGM for this focus session only.
   useEffect(() => {
     if (!sessionBgmReady || phase !== 'timer') return;
 
@@ -215,7 +207,6 @@ export default function FocusScreen() {
     await setBgmVolumePref(sessionBgmVolume);
   }, [sessionBgmReady, sessionBgmTrack, sessionBgmVolume, setBgmTrackPref, setBgmVolumePref]);
 
-  // Float + subtle pulse when running
   useEffect(() => {
     if (!paused && phase === 'timer') {
       Animated.loop(
@@ -254,7 +245,6 @@ export default function FocusScreen() {
     }
   }, [paused, phase]);
 
-  // ── Session complete ──────────────────────────
   const handleEnd = async (earlyStop: boolean) => {
     if (submittingRef.current) return;
     submittingRef.current = true;
@@ -282,7 +272,6 @@ export default function FocusScreen() {
       },
     });
 
-    // Reset so the user can retry if navigation somehow fails
     submittingRef.current = false;
     setSubmitting(false);
   };
@@ -293,7 +282,6 @@ export default function FocusScreen() {
       <FocoBar />
 
       <View style={styles.content}>
-        {/* Header */}
         <View style={styles.header}>
           <View style={styles.headerTopRow}>
             <View style={styles.headerSpacer} />
@@ -333,7 +321,6 @@ export default function FocusScreen() {
           ) : null}
         </View>
 
-        {/* Wavy ring + pet + countdown */}
         <View style={styles.petArea}>
           <WavyTimer
             progress={elapsedProgress}
@@ -346,12 +333,11 @@ export default function FocusScreen() {
                 transform: [{ translateY: floatAnim }, { scale: scaleAnim }],
               }}
             >
-              <PetRenderer pet={activePetDef} size={160} />
+              <PetRenderer pet={activePetDef} size={200} scaleMultiplier={2.5} />
             </Animated.View>
           </WavyTimer>
         </View>
 
-        {/* Controls: Quit | Pause/Resume | Done */}
         <View style={styles.controls}>
           <TouchableOpacity
             style={[styles.controlBtn, submitting && styles.controlBtnDisabled]}
@@ -401,7 +387,6 @@ export default function FocusScreen() {
         {submitting ? <Text style={[styles.savingText, { color: colors.inkFaint }]}>Saving session...</Text> : null}
       </View>
 
-      {/* Quit modal */}
       <Modal visible={showQuitModal} transparent animationType="fade">
         <View
           style={[
@@ -465,7 +450,6 @@ export default function FocusScreen() {
 const styles = StyleSheet.create({
   root: { flex: 1 },
   content: { flex: 1, paddingBottom: 90 },
-
   header: {
     alignItems: 'center',
     paddingHorizontal: 22,
@@ -498,16 +482,12 @@ const styles = StyleSheet.create({
     letterSpacing: -0.5,
     textAlign: 'center',
   },
-
-  // Pet area
   petArea: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
     gap: 20,
   },
-
-  // Controls
   controls: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -535,8 +515,6 @@ const styles = StyleSheet.create({
     elevation: 6,
   },
   mainBtnText: { fontSize: 16, fontWeight: '700', letterSpacing: 0.5 },
-
-  // Quit modal
   modalOverlay: {
     flex: 1,
     alignItems: 'center',
