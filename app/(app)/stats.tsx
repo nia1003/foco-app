@@ -594,6 +594,110 @@ function CategoryBarChart({
   );
 }
 
+function CategoryPieChart({
+  stats,
+  emptyText = '尚無專注紀錄',
+}: {
+  stats: CategoryStat[];
+  emptyText?: string;
+}) {
+  const { colors } = useAppTheme();
+  const nonZero = stats.filter((s) => s.pct > 0);
+  const totalHours = Math.round(stats.reduce((sum, s) => sum + s.hours, 0) * 10) / 10;
+
+  if (nonZero.length === 0) {
+    return (
+      <Text
+        style={{
+          fontSize: 12,
+          color: colors.inkFaint,
+          textAlign: 'center',
+          paddingVertical: 16,
+        }}
+      >
+        {emptyText}
+      </Text>
+    );
+  }
+
+  const SIZE = 126;
+  const cx = SIZE / 2;
+  const cy = SIZE / 2;
+  const R = 44;
+  const STROKE = 15;
+  const GAP = 3;
+  const C = 2 * Math.PI * R;
+
+  let cumFrac = 0;
+  const segments = nonZero.map((s) => {
+    const dashLen = Math.max(s.pct * C - GAP, 1);
+    const seg = { ...s, dashLen, rotateDeg: cumFrac * 360 - 90 };
+    cumFrac += s.pct;
+    return seg;
+  });
+
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', paddingTop: 6, gap: 14, paddingHorizontal: 6 }}>
+      {/* Donut chart */}
+      <View>
+        <Svg width={SIZE} height={SIZE}>
+          <Circle
+            cx={cx} cy={cy} r={R}
+            fill="none"
+            stroke="rgba(0,0,0,0.06)"
+            strokeWidth={STROKE}
+          />
+          {segments.map((s) => (
+            <Circle
+              key={s.key}
+              cx={cx} cy={cy} r={R}
+              fill="none"
+              stroke={s.color}
+              strokeWidth={STROKE}
+              strokeDasharray={`${s.dashLen} ${C}`}
+              strokeLinecap="butt"
+              transform={`rotate(${s.rotateDeg}, ${cx}, ${cy})`}
+            />
+          ))}
+        </Svg>
+        {/* Center label */}
+        <View style={{
+          position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
+          alignItems: 'center', justifyContent: 'center',
+        }}>
+          <Text style={{
+            fontFamily: 'Fraunces_500Medium',
+            fontSize: 18,
+            fontWeight: '500',
+            color: colors.ink,
+            lineHeight: 20,
+          }}>
+            {totalHours}h
+          </Text>
+          <Text style={{ fontSize: 9, color: colors.inkSoft, letterSpacing: 0.6, textTransform: 'uppercase' }}>
+            total
+          </Text>
+        </View>
+      </View>
+
+      {/* Legend */}
+      <View style={{ gap: 10, flex: 1 }}>
+        {stats.map((s) => (
+          <View key={s.key} style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
+            <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: s.color }} />
+            <Text style={{ fontSize: 12, color: colors.inkSoft, flex: 1 }}>
+              {s.label}
+            </Text>
+            <Text style={{ fontSize: 12, fontWeight: '600', color: colors.ink }}>
+              {Math.round(s.pct * 100)}%
+            </Text>
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+}
+
 function sessionTimeOfDay(isoStr: string): string {
   const h = new Date(isoStr).getHours();
   if (h < 6) return '深夜';
@@ -958,7 +1062,7 @@ export default function StatsScreen() {
 
         {/* ── Main Dashboard ──────────────────────────── */}
         <View style={styles.section}>
-          <View style={styles.flatCard}>
+          <View style={[styles.flatCard, { height: 320 }]}>
             <View style={styles.dashboardCard}>
 
               {/* Horizontal tab switcher */}
@@ -996,120 +1100,141 @@ export default function StatsScreen() {
                 ))}
               </ScrollView>
 
-              {/* Focus History content */}
-              {dashboardTab === 'history' && (
-                <>
-                  <View style={styles.periodModes}>
-                    {(
-                      [
-                        { key: 'daily'  as const, label: 'Daily'  },
-                        { key: 'weekly' as const, label: 'Weekly' },
-                      ] as const
-                    ).map(({ key, label }) => (
-                      <TouchableOpacity
-                        key={key}
-                        onPress={() => handleHistoryTabChange(key)}
-                        activeOpacity={0.7}
-                      >
-                        <Text
-                          style={[
-                            styles.periodModeLabel,
-                            historyTab === key && styles.periodModeLabelActive,
-                          ]}
+              <View style={{ height: 246 }}>
+                {/* Focus History content */}
+                {dashboardTab === 'history' && (
+                  <>
+                    <View style={styles.periodModes}>
+                      {(
+                        [
+                          { key: 'daily'  as const, label: 'Daily'  },
+                          { key: 'weekly' as const, label: 'Weekly' },
+                        ] as const
+                      ).map(({ key, label }) => (
+                        <TouchableOpacity
+                          key={key}
+                          onPress={() => handleHistoryTabChange(key)}
+                          activeOpacity={0.7}
                         >
-                          {label}
-                        </Text>
-                      </TouchableOpacity>
-                    ))}
-                  </View>
-
-                  <View style={styles.chartNav}>
-                    <TouchableOpacity
-                      onPress={handleHistoryBack}
-                      style={styles.chartNavBtn}
-                      activeOpacity={0.6}
-                    >
-                      <Text style={styles.chartNavArrow}>‹</Text>
-                    </TouchableOpacity>
-                    <Text style={styles.chartPeriodLabel}>{historyPeriodLabel}</Text>
-                    <TouchableOpacity
-                      onPress={handleHistoryForward}
-                      style={styles.chartNavBtn}
-                      activeOpacity={0.6}
-                      disabled={historyForwardDisabled}
-                    >
-                      <Text
-                        style={[
-                          styles.chartNavArrow,
-                          historyForwardDisabled && styles.chartNavArrowDisabled,
-                        ]}
-                      >
-                        ›
-                      </Text>
-                    </TouchableOpacity>
-                  </View>
-
-                  <LineChart
-                    chartStats={historyStats}
-                    selectedIndex={historySelectedIdx}
-                    onSelect={setHistorySelectedIdx}
-                    hideDotWhenEmpty={historyTab === 'daily'}
-                    width={CHART_W_INNER}
-                  />
-                  {historyStats[historySelectedIdx] && (
-                    <View style={styles.selectedDetail}>
-                      <Text style={styles.selectedDetailText}>
-                        {historyStats[historySelectedIdx].sessions} session
-                        {historyStats[historySelectedIdx].sessions !== 1
-                          ? 's'
-                          : ''}{' '}
-                        · {historyStats[historySelectedIdx].hours}h focused
-                      </Text>
+                          <Text
+                            style={[
+                              styles.periodModeLabel,
+                              historyTab === key && styles.periodModeLabelActive,
+                            ]}
+                          >
+                            {label}
+                          </Text>
+                        </TouchableOpacity>
+                      ))}
                     </View>
-                  )}
-                </>
-              )}
 
-              {/* Focus Breakdown content */}
-              {dashboardTab === 'breakdown' && (
-                <>
-                  <View style={styles.periodModes}>
-                    {(
-                      [
-                        { key: 'category' as const, label: 'Category' },
-                        { key: 'task' as const, label: 'Task' },
-                      ] as const
-                    ).map(({ key, label }) => (
+                    <View style={styles.chartNav}>
                       <TouchableOpacity
-                        key={key}
-                        onPress={() => {
-                          play('tap');
-                          setFocusGroupMode(key);
-                        }}
-                        activeOpacity={0.7}
+                        onPress={handleHistoryBack}
+                        style={styles.chartNavBtn}
+                        activeOpacity={0.6}
+                      >
+                        <Text style={styles.chartNavArrow}>‹</Text>
+                      </TouchableOpacity>
+                      <Text style={styles.chartPeriodLabel}>{historyPeriodLabel}</Text>
+                      <TouchableOpacity
+                        onPress={handleHistoryForward}
+                        style={styles.chartNavBtn}
+                        activeOpacity={0.6}
+                        disabled={historyForwardDisabled}
                       >
                         <Text
                           style={[
-                            styles.periodModeLabel,
-                            focusGroupMode === key && styles.periodModeLabelActive,
+                            styles.chartNavArrow,
+                            historyForwardDisabled && styles.chartNavArrowDisabled,
                           ]}
                         >
-                          {label}
+                          ›
                         </Text>
                       </TouchableOpacity>
-                    ))}
-                  </View>
-                  <CategoryBarChart
-                    stats={focusGroupStats}
-                    emptyText="No focus data yet"
-                  />
-                </>
-              )}
+                    </View>
 
-              {/* Ranking content */}
-              {dashboardTab === 'ranking' && (
-                <LeaderboardCard currentUserId={userId} useMock={!userId} embedded />
-              )}
+                    <LineChart
+                      chartStats={historyStats}
+                      selectedIndex={historySelectedIdx}
+                      onSelect={setHistorySelectedIdx}
+                      hideDotWhenEmpty={historyTab === 'daily'}
+                      width={CHART_W_INNER}
+                    />
+                    {historyStats[historySelectedIdx] && (
+                      <View style={styles.selectedDetail}>
+                        <Text style={styles.selectedDetailText}>
+                          {historyStats[historySelectedIdx].sessions} session
+                          {historyStats[historySelectedIdx].sessions !== 1
+                            ? 's'
+                            : ''}{' '}
+                          · {historyStats[historySelectedIdx].hours}h focused
+                        </Text>
+                      </View>
+                    )}
+                  </>
+                )}
+
+                {/* Focus Breakdown content */}
+                {dashboardTab === 'breakdown' && (
+                  <>
+                    <View style={styles.periodModes}>
+                      {(
+                        [
+                          { key: 'category' as const, label: 'Category' },
+                          { key: 'task' as const, label: 'Task' },
+                        ] as const
+                      ).map(({ key, label }) => (
+                        <TouchableOpacity
+                          key={key}
+                          onPress={() => {
+                            play('tap');
+                            setFocusGroupMode(key);
+                          }}
+                          activeOpacity={0.7}
+                        >
+                          <Text
+                            style={[
+                              styles.periodModeLabel,
+                              focusGroupMode === key && styles.periodModeLabelActive,
+                            ]}
+                          >
+                            {label}
+                          </Text>
+                        </TouchableOpacity>
+                      ))}
+                    </View>
+                    {focusGroupMode === 'category' ? (
+                      <CategoryPieChart
+                        stats={focusGroupStats}
+                        emptyText="No focus data yet"
+                      />
+                    ) : (
+                      <ScrollView
+                        style={{ flex: 1 }}
+                        showsVerticalScrollIndicator={false}
+                        nestedScrollEnabled
+                      >
+                        <CategoryBarChart
+                          stats={focusGroupStats}
+                          emptyText="No focus data yet"
+                        />
+                      </ScrollView>
+                    )}
+                  </>
+                )}
+
+                {/* Ranking content */}
+                {dashboardTab === 'ranking' && (
+                  <ScrollView
+                    style={{ flex: 1 }}
+                    showsVerticalScrollIndicator={false}
+                    nestedScrollEnabled
+                  >
+                    <LeaderboardCard currentUserId={userId} useMock={!userId} embedded />
+                  </ScrollView>
+                )}
+              </View>
 
             </View>
           </View>
