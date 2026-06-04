@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Dimensions,
   Platform,
@@ -16,7 +16,7 @@ import Svg, {
   Rect,
   Text as SvgText,
 } from 'react-native-svg';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 // DotBackground and FrostCard replaced with flat #EFE8E0 / #E6E6E6 styling
 import { FocoBar } from '@/components/layout/FocoBar';
 import { DotBackground } from '@/components/ui/DotBackground';
@@ -932,7 +932,7 @@ export default function StatsScreen() {
   const [historyAnchor, setHistoryAnchor] = useState(() => new Date());
   const [historySelectedIdx, setHistorySelectedIdx] = useState(6);
 
-  useEffect(() => {
+  useFocusEffect(useCallback(() => {
     if (!userId) {
       setSessions(mockSessions.sessions);
       setSummary(mockSessions.summary);
@@ -963,7 +963,7 @@ export default function StatsScreen() {
         setTasks(mockTasks.tasks);
       })
       .finally(() => setLoading(false));
-  }, [userId]);
+  }, [userId]));
 
   useEffect(() => {
     if (!userId) {
