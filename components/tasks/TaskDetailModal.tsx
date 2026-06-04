@@ -1,7 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Alert,
+  Keyboard,
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -291,7 +293,11 @@ export function TaskDetailModal({ visible, taskId, onClose }: Props) {
   const [selectedHourIndex, setSelectedHourIndex] = useState(23);
   const [selectedMinuteIndex, setSelectedMinuteIndex] = useState(11);
   const [timerScrollEnabled, setTimerScrollEnabled] = useState(true);
+  const [timerInputEditing, setTimerInputEditing] = useState(false);
+  const [keyboardHeight, setKeyboardHeight] = useState(0);
   const [saving, setSaving] = useState(false);
+  const scrollRef = useRef<ScrollView>(null);
+  const timerInputEditingRef = useRef(false);
 
   const hourOptions = useMemo(
     () => HOUR_OPTIONS.map((hour) => ({ label: pad2(hour), value: hour })),
@@ -332,6 +338,8 @@ export function TaskDetailModal({ visible, taskId, onClose }: Props) {
     setSelectedHourIndex(taskDeadline ? taskDeadline.getHours() : 23);
     setSelectedMinuteIndex(taskDeadline ? nearestMinuteIndex(taskDeadline.getMinutes()) : 11);
     setTimerScrollEnabled(true);
+    setTimerInputEditing(false);
+    setKeyboardHeight(0);
     setSaving(false);
   }, []);
 
@@ -394,6 +402,37 @@ export function TaskDetailModal({ visible, taskId, onClose }: Props) {
     setSelectedMinuteIndex(nextMinuteIndex);
     syncDeadline(selectedDate, currentHourIndex, nextMinuteIndex);
   };
+
+  const scrollTimerIntoView = useCallback(() => {
+    setTimeout(() => {
+      scrollRef.current?.scrollToEnd({ animated: true });
+    }, 80);
+  }, []);
+
+  const handleTimerInputFocus = useCallback(() => {
+    timerInputEditingRef.current = true;
+    setTimerInputEditing(true);
+    scrollTimerIntoView();
+  }, [scrollTimerIntoView]);
+
+  const handleTimerInputBlur = useCallback(() => {
+    timerInputEditingRef.current = false;
+    setTimerInputEditing(false);
+  }, []);
+
+  useEffect(() => {
+    const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
+    const hideEvent = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
+    const showSub = Keyboard.addListener(showEvent, (event) => {
+      setKeyboardHeight(event.endCoordinates?.height ?? 260);
+      if (timerInputEditingRef.current) scrollTimerIntoView();
+    });
+    const hideSub = Keyboard.addListener(hideEvent, () => setKeyboardHeight(0));
+    return () => {
+      showSub.remove();
+      hideSub.remove();
+    };
+  }, [scrollTimerIntoView]);
 
   const handleClose = () => {
     if (task) resetFromTask(task);
@@ -477,8 +516,10 @@ export function TaskDetailModal({ visible, taskId, onClose }: Props) {
       <Pressable style={styles.backdrop} onPress={handleClose}>
         <Pressable style={styles.sheet} onPress={(event) => event.stopPropagation()}>
           <ScrollView
+            ref={scrollRef}
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
+            keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
             nestedScrollEnabled
             scrollEnabled={timerScrollEnabled}
           >
@@ -601,7 +642,12 @@ export function TaskDetailModal({ visible, taskId, onClose }: Props) {
                   onChange={setDurationMin}
                   onDragStart={() => setTimerScrollEnabled(false)}
                   onDragEnd={() => setTimerScrollEnabled(true)}
+                  onInputFocus={handleTimerInputFocus}
+                  onInputBlur={handleTimerInputBlur}
                 />
+                {timerInputEditing && (
+                  <View style={{ height: Math.max(36, keyboardHeight * 0.08) }} />
+                )}
 
                 <View style={styles.actions}>
                   <TouchableOpacity style={styles.cancelBtn} onPress={handleClose} activeOpacity={0.8}>
