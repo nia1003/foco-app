@@ -667,6 +667,14 @@ Phase 3E 結果（2026-06-03）：
 - Resume 後 timer、pause count、pause total 仍正確。
 - 不改動 `quality_score` / XP 公式；如需驗證 reward flow，仍以 `session-complete` 回傳為準。
 
+Phase 5B 結果（2026-06-04）：
+
+- Root cause：Focus pause / resume press handler 會在同一個 press frame 內同時觸發音效、BGM pause / resume 與本地通知排程 side effects；雖然 timer state 是同步更新，但這些 side effects 可能讓 UI 回饋體感變慢。
+- 修正：將 pause / resume timer state 更新保留在 handler 最前面，並把 `playToggle()`、`bgmService.pause()` / `resume()`、`cancelFocusTimerEnd()` / `scheduleFocusTimerEnd()` 延後到下一個 paint frame 執行。
+- Regression test：新增 `__tests__/use-timer-pause.test.ts`，覆蓋 Pause 後 state 立即變 paused、秒數停止、pause event 寫入，以及 Resume 後 `pauseTotalSec` 與事件序列仍正確。
+- 驗證：`npm.cmd test -- use-timer-pause.test.ts --runInBand` 通過；`npm.cmd run typecheck` 通過。
+- 未修改 `quality_score` / XP 公式，也未改動 Phase 2 tracking 語意。
+
 ### Phase 5C - 在 My Task 新增 task 之後不會出現在 My Task 之中
 
 使用者可見症狀：
@@ -773,7 +781,7 @@ Manual smoke test 視 bug 範圍選跑：
 | Phase 3E - 人格類型 UI 優化計畫 | 完成 | 已改為獨立相似度 panel，改善 badge 對比、數據層級與 aggregate signals 說明 |
 | Phase 4 - 鍵盤遮擋輸入區塊 | 已完成實作 | 已補 login / signup / profile / Home task modal / reflection 的 keyboard avoiding 或 scroll 行為；需 iOS / Android manual smoke |
 | Phase 5A - 滑動寵物卡順暢度可再優化 | 計畫完成，未實作 | 待診斷 pet card swipe / renderer / animation re-render，先做 manual smoke 定位不順暢來源 |
-| Phase 5B - Pause 按下去的時候會需要比較長的時間加載 | 計畫完成，未實作 | 待診斷 Focus pause handler、timer state、tracking event 與 UI immediate feedback |
+| Phase 5B - Pause 按下去的時候會需要比較長的時間加載 | 已完成實作 | 已讓 timer state 先即時更新，音效 / BGM / 通知 side effects 延後到下一個 paint frame；focused test 與 typecheck 通過，仍需真機 smoke |
 | Phase 5C - My Task 新增 task 後不會出現在 My Task 中 | 已完成實作 | My Task 新增成功後會寫入 task store，並切到新 task 的 category tab，避免新增成功但被目前 tab filter 隱藏；typecheck 通過，仍需真機 smoke |
 | Phase 6 - 整體回歸測試 | 未開始 | 待補 |
 | Phase 7 - 文件、開發日誌與交付檢查 | 未開始 | 待補 |

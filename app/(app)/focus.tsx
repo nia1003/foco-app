@@ -107,6 +107,43 @@ export default function FocusScreen() {
 
   const elapsedProgress = 1 - progress;
 
+  const runAfterNextPaint = useCallback((effect: () => void) => {
+    if (typeof requestAnimationFrame === 'function') {
+      requestAnimationFrame(effect);
+      return;
+    }
+
+    setTimeout(effect, 0);
+  }, []);
+
+  const handleTimerToggle = useCallback(() => {
+    if (paused) {
+      resume();
+      runAfterNextPaint(() => {
+        playToggle(true);
+        void scheduleFocusTimerEnd(secs);
+        if (sessionBgmTrack !== 'off' && sessionBgmReady) void bgmService.resume();
+      });
+      return;
+    }
+
+    pause();
+    runAfterNextPaint(() => {
+      playToggle(false);
+      void cancelFocusTimerEnd();
+      void bgmService.pause();
+    });
+  }, [
+    pause,
+    paused,
+    playToggle,
+    resume,
+    runAfterNextPaint,
+    secs,
+    sessionBgmReady,
+    sessionBgmTrack,
+  ]);
+
   // Timer + session lifecycle only (never depend on BGM prefs).
   useFocusEffect(
     useCallback(() => {
@@ -339,18 +376,7 @@ export default function FocusScreen() {
               paused && { opacity: 0.9 },
               submitting && { opacity: 0.65 },
             ]}
-            onPress={() => {
-              playToggle(paused);
-              if (paused) {
-                resume();
-                void scheduleFocusTimerEnd(secs);
-                if (sessionBgmTrack !== 'off' && sessionBgmReady) void bgmService.resume();
-              } else {
-                pause();
-                void cancelFocusTimerEnd();
-                void bgmService.pause();
-              }
-            }}
+            onPress={handleTimerToggle}
             disabled={submitting}
             activeOpacity={0.85}
           >
