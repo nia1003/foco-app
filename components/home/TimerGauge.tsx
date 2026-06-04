@@ -55,24 +55,34 @@ export function TimerGauge({
   const onInputBlurRef = useRef(onInputBlur);
   onInputBlurRef.current = onInputBlur;
   const dragStart     = useRef({ x: 0, val: value });
+  const dragMovedRef  = useRef(false);
 
   const pan = useRef(
     PanResponder.create({
-      onStartShouldSetPanResponder: () => true,
-      onMoveShouldSetPanResponder:  () => true,
+      onStartShouldSetPanResponder: () => !editing,
+      onStartShouldSetPanResponderCapture: () => !editing,
+      onMoveShouldSetPanResponder:  () => !editing,
+      onMoveShouldSetPanResponderCapture: () => !editing,
       onPanResponderGrant: (_, gs) => {
         dragStart.current = { x: gs.x0, val: valueRef.current };
+        dragMovedRef.current = false;
         onStartRef.current?.();
       },
       onPanResponderMove: (_, gs) => {
         const dx    = gs.moveX - dragStart.current.x;
+        if (Math.abs(gs.dx) > 4 || Math.abs(gs.dy) > 4) {
+          dragMovedRef.current = true;
+        }
         const pxPer = ((SVG_W * 0.82) / ((MAX_VAL - MIN_VAL) / STEP)) * DRAG_SENSITIVITY;
         const steps = Math.round(dx / pxPer);
         const raw   = dragStart.current.val + steps * STEP;
         const snap  = Math.max(MIN_VAL, Math.min(MAX_VAL, Math.round(raw / STEP) * STEP));
         if (snap !== valueRef.current) onChangeRef.current(snap);
       },
-      onPanResponderRelease: () => { onEndRef.current?.(); },
+      onPanResponderRelease: () => {
+        onEndRef.current?.();
+        if (!dragMovedRef.current) beginEditing();
+      },
       onPanResponderTerminate: () => { onEndRef.current?.(); },
     }),
   ).current;
@@ -142,9 +152,9 @@ export function TimerGauge({
   const pInner = pt(pRad, R - 14);
 
   return (
-    <View style={styles.container}>
+    <View style={styles.container} {...(!editing ? pan.panHandlers : {})}>
       {/* Semicircular dial */}
-      <View style={styles.gaugeSurface} {...(!editing ? pan.panHandlers : {})}>
+      <View style={styles.gaugeSurface}>
         <Svg width={SVG_W} height={SVG_H}>
           <Path d={arcPath} fill="none" stroke="#e4e4e4" strokeWidth={1.5} />
           {ticks}

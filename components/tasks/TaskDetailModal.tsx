@@ -290,6 +290,7 @@ export function TaskDetailModal({ visible, taskId, onClose }: Props) {
   const [calendarViewMonth, setCalendarViewMonth] = useState(() => new Date().getMonth());
   const [selectedHourIndex, setSelectedHourIndex] = useState(23);
   const [selectedMinuteIndex, setSelectedMinuteIndex] = useState(11);
+  const [timerScrollEnabled, setTimerScrollEnabled] = useState(true);
   const [saving, setSaving] = useState(false);
 
   const hourOptions = useMemo(
@@ -330,6 +331,7 @@ export function TaskDetailModal({ visible, taskId, onClose }: Props) {
     setCalendarViewMonth(baseDate.getMonth());
     setSelectedHourIndex(taskDeadline ? taskDeadline.getHours() : 23);
     setSelectedMinuteIndex(taskDeadline ? nearestMinuteIndex(taskDeadline.getMinutes()) : 11);
+    setTimerScrollEnabled(true);
     setSaving(false);
   }, []);
 
@@ -478,6 +480,7 @@ export function TaskDetailModal({ visible, taskId, onClose }: Props) {
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
             nestedScrollEnabled
+            scrollEnabled={timerScrollEnabled}
           >
             {iconPickerOpen ? (
               <>
@@ -593,7 +596,12 @@ export function TaskDetailModal({ visible, taskId, onClose }: Props) {
                 )}
 
                 <Text style={styles.timerLabel}>focus duration</Text>
-                <TimerGauge value={durationMin} onChange={setDurationMin} />
+                <TimerGauge
+                  value={durationMin}
+                  onChange={setDurationMin}
+                  onDragStart={() => setTimerScrollEnabled(false)}
+                  onDragEnd={() => setTimerScrollEnabled(true)}
+                />
 
                 <View style={styles.actions}>
                   <TouchableOpacity style={styles.cancelBtn} onPress={handleClose} activeOpacity={0.8}>
