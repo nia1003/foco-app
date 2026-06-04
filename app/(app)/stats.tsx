@@ -607,44 +607,38 @@ function CategoryPieChart({
 
   if (nonZero.length === 0) {
     return (
-      <Text
-        style={{
-          fontSize: 12,
-          color: colors.inkFaint,
-          textAlign: 'center',
-          paddingVertical: 16,
-        }}
-      >
+      <Text style={{ fontSize: 12, color: colors.inkFaint, textAlign: 'center', paddingVertical: 16 }}>
         {emptyText}
       </Text>
     );
   }
 
-  const SIZE = 126;
+  const SIZE = 130;
   const cx = SIZE / 2;
   const cy = SIZE / 2;
   const R = 44;
-  const STROKE = 15;
-  const GAP = 3;
+  const STROKE = 18;
+  // Each rounded cap protrudes STROKE/2 on both ends; add VISUAL_GAP for breathing room
+  const VISUAL_GAP = 4;
   const C = 2 * Math.PI * R;
 
   let cumFrac = 0;
   const segments = nonZero.map((s) => {
-    const dashLen = Math.max(s.pct * C - GAP, 1);
+    const dashLen = Math.max(s.pct * C - (STROKE + VISUAL_GAP), 1);
     const seg = { ...s, dashLen, rotateDeg: cumFrac * 360 - 90 };
     cumFrac += s.pct;
     return seg;
   });
 
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', paddingTop: 6, gap: 14, paddingHorizontal: 6 }}>
-      {/* Donut chart */}
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 18 }}>
+      {/* Donut */}
       <View>
         <Svg width={SIZE} height={SIZE}>
           <Circle
             cx={cx} cy={cy} r={R}
             fill="none"
-            stroke="rgba(0,0,0,0.06)"
+            stroke="rgba(0,0,0,0.05)"
             strokeWidth={STROKE}
           />
           {segments.map((s) => (
@@ -655,27 +649,27 @@ function CategoryPieChart({
               stroke={s.color}
               strokeWidth={STROKE}
               strokeDasharray={`${s.dashLen} ${C}`}
-              strokeLinecap="butt"
+              strokeLinecap="round"
               transform={`rotate(${s.rotateDeg}, ${cx}, ${cy})`}
             />
           ))}
         </Svg>
-        {/* Center label */}
+        {/* Center text */}
         <View style={{
           position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
           alignItems: 'center', justifyContent: 'center',
         }}>
           <Text style={{
             fontFamily: 'Fraunces_500Medium',
-            fontSize: 18,
+            fontSize: 22,
             fontWeight: '500',
             color: colors.ink,
-            lineHeight: 20,
+            lineHeight: 24,
           }}>
             {totalHours}h
           </Text>
-          <Text style={{ fontSize: 9, color: colors.inkSoft, letterSpacing: 0.6, textTransform: 'uppercase' }}>
-            total
+          <Text style={{ fontSize: 9, color: colors.inkSoft, letterSpacing: 0.5, textTransform: 'uppercase', marginTop: 2 }}>
+            Total Focus
           </Text>
         </View>
       </View>
@@ -1205,10 +1199,12 @@ export default function StatsScreen() {
                       ))}
                     </View>
                     {focusGroupMode === 'category' ? (
-                      <CategoryPieChart
-                        stats={focusGroupStats}
-                        emptyText="No focus data yet"
-                      />
+                      <View style={{ flex: 1, justifyContent: 'center' }}>
+                        <CategoryPieChart
+                          stats={focusGroupStats}
+                          emptyText="No focus data yet"
+                        />
+                      </View>
                     ) : (
                       <ScrollView
                         style={{ flex: 1 }}
