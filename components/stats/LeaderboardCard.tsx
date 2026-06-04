@@ -16,9 +16,10 @@ const MOCK_LEADERBOARD: LeaderboardEntry[] = [
 interface Props {
   currentUserId: string | null;
   useMock?: boolean;
+  embedded?: boolean;
 }
 
-export function LeaderboardCard({ currentUserId, useMock }: Props) {
+export function LeaderboardCard({ currentUserId, useMock, embedded }: Props) {
   const { play } = useSound();
   const styles = useThemedStyles(createStatsStyles);
   const [period, setPeriod] = useState<LeaderboardPeriod>('week');
@@ -54,82 +55,90 @@ export function LeaderboardCard({ currentUserId, useMock }: Props) {
     setPeriod(next);
   };
 
+  const content = (
+    <>
+      <Text style={styles.chartTitle}>排行榜</Text>
+      <Text style={styles.chartSub}>依本期專注時間排序；匿名顯示為「使用者 No.名次」</Text>
+
+      <View style={styles.leaderboardPeriodRow}>
+        {(
+          [
+            { key: 'week' as const, label: '本週' },
+            { key: 'day' as const, label: '今日' },
+          ] as const
+        ).map(({ key, label }) => (
+          <TouchableOpacity
+            key={key}
+            onPress={() => setPeriodAndReload(key)}
+            activeOpacity={0.7}
+          >
+            <Text
+              style={[
+                styles.periodModeLabel,
+                period === key && styles.periodModeLabelActive,
+              ]}
+            >
+              {label}
+            </Text>
+          </TouchableOpacity>
+        ))}
+      </View>
+
+      {loading ? (
+        <ActivityIndicator style={{ marginVertical: 24 }} />
+      ) : error ? (
+        <>
+          <Text style={styles.leaderboardEmpty}>無法載入排行榜</Text>
+          <Text style={styles.leaderboardHint}>
+            請後端執行：supabase/scripts/leaderboard_for_backend.sql
+          </Text>
+        </>
+      ) : rows.length === 0 ? (
+        <Text style={styles.leaderboardEmpty}>本期尚無完成紀錄</Text>
+      ) : (
+        rows.map((row) => {
+          const isSelf = !!currentUserId && row.user_id === currentUserId;
+          const top = row.rank <= 3;
+          return (
+            <View
+              key={row.user_id}
+              style={[styles.leaderboardRow, isSelf && styles.leaderboardRowSelf]}
+            >
+              <Text
+                style={[styles.leaderboardRank, top && styles.leaderboardRankTop]}
+              >
+                {row.rank}
+              </Text>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.leaderboardName} numberOfLines={1}>
+                  {row.display_name}
+                  {isSelf ? '（你）' : ''}
+                </Text>
+                <Text style={styles.leaderboardMeta}>
+                  {row.session_count} 次專注
+                  {row.is_anonymous ? ' · 匿名' : ''}
+                </Text>
+              </View>
+              <View>
+                <Text style={styles.leaderboardXp}>
+                  {formatFocusMinutes(row.focus_minutes)}
+                </Text>
+                <Text style={styles.leaderboardXpLabel}>專注</Text>
+              </View>
+            </View>
+          );
+        })
+      )}
+    </>
+  );
+
+  if (embedded) return content;
+
   return (
     <View style={styles.section}>
       <View style={styles.flatCard}>
         <View style={styles.chartCard}>
-          <Text style={styles.chartTitle}>排行榜</Text>
-          <Text style={styles.chartSub}>依本期專注時間排序；匿名顯示為「使用者 No.名次」</Text>
-
-          <View style={styles.leaderboardPeriodRow}>
-            {(
-              [
-                { key: 'week' as const, label: '本週' },
-                { key: 'day' as const, label: '今日' },
-              ] as const
-            ).map(({ key, label }) => (
-              <TouchableOpacity
-                key={key}
-                onPress={() => setPeriodAndReload(key)}
-                activeOpacity={0.7}
-              >
-                <Text
-                  style={[
-                    styles.periodModeLabel,
-                    period === key && styles.periodModeLabelActive,
-                  ]}
-                >
-                  {label}
-                </Text>
-              </TouchableOpacity>
-            ))}
-          </View>
-
-          {loading ? (
-            <ActivityIndicator style={{ marginVertical: 24 }} />
-          ) : error ? (
-            <>
-              <Text style={styles.leaderboardEmpty}>無法載入排行榜</Text>
-              <Text style={styles.leaderboardHint}>
-                請後端執行：supabase/scripts/leaderboard_for_backend.sql
-              </Text>
-            </>
-          ) : rows.length === 0 ? (
-            <Text style={styles.leaderboardEmpty}>本期尚無完成紀錄</Text>
-          ) : (
-            rows.map((row) => {
-              const isSelf = !!currentUserId && row.user_id === currentUserId;
-              const top = row.rank <= 3;
-              return (
-                <View
-                  key={row.user_id}
-                  style={[styles.leaderboardRow, isSelf && styles.leaderboardRowSelf]}
-                >
-                  <Text
-                    style={[styles.leaderboardRank, top && styles.leaderboardRankTop]}
-                  >
-                    {row.rank}
-                  </Text>
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.leaderboardName} numberOfLines={1}>
-                      {row.display_name}
-                      {isSelf ? '（你）' : ''}
-                    </Text>
-                    <Text style={styles.leaderboardMeta}>
-                      {row.session_count} 次專注
-                      {row.is_anonymous ? ' · 匿名' : ''}
-                    </Text>
-                  </View>
-                  <View>
-                    <Text style={styles.leaderboardXp}>
-                      {formatFocusMinutes(row.focus_minutes)}
-                    </Text>
-                    <Text style={styles.leaderboardXpLabel}>專注</Text>
-                  </View>
-                </View>
-              );
-            })
-          )}
+          {content}
         </View>
       </View>
     </View>

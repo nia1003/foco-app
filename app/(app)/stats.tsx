@@ -47,6 +47,11 @@ const { width: SCREEN_W } = Dimensions.get('window');
 // scrollContent paddingHorizontal 18×2 + chartCard padding 22×2 = 80
 const CHART_W = SCREEN_W - 80;
 
+const NAV_COL_W     = 108;
+const DASH_GAP      = 10;
+const DASH_LEFT_W   = SCREEN_W - 36 - DASH_GAP - NAV_COL_W;
+const CHART_W_INNER = DASH_LEFT_W - 28;
+
 // ── DISC config ──────────────────────────────────────────────────
 // ── Brand palette ─────────────────────────────────────────────
 const C_BLUE   = '#B5E0FF';
@@ -266,7 +271,7 @@ function isAnchorInFuture(anchor: Date, mode: PeriodMode): boolean {
 }
 
 // ── History-tab helpers ───────────────────────────────────────────
-type HistoryTab = 'daily' | 'weekly' | 'monthly';
+type HistoryTab = 'daily' | 'weekly';
 
 const HOUR_SLOTS = [0, 3, 6, 9, 12, 15, 18, 21];
 const WEEK_DAY_LABELS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -606,15 +611,17 @@ function LineChart({
   selectedIndex,
   onSelect,
   hideDotWhenEmpty = false,
+  width = CHART_W,
 }: {
   chartStats: DayStat[];
   selectedIndex: number;
   onSelect: (i: number) => void;
   hideDotWhenEmpty?: boolean;
+  width?: number;
 }) {
   const { colors, isDark } = useAppTheme();
   const lcStyles = useThemedStyles(createLineChartLabelStyles);
-  const W = CHART_W;
+  const W = width;
   const H = 80;
   const PAD_TOP = 22;
   const n = chartStats.length;
@@ -823,6 +830,7 @@ export default function StatsScreen() {
   const [calYear, setCalYear] = useState(nowDate.getFullYear());
   const [calMonth, setCalMonth] = useState(nowDate.getMonth() + 1);
   const [calData, setCalData] = useState<DayData[]>([]);
+  const [dashboardTab, setDashboardTab] = useState<'history' | 'breakdown' | 'ranking'>('history');
   const [historyTab, setHistoryTab] = useState<HistoryTab>('weekly');
   const [historyAnchor, setHistoryAnchor] = useState(() => new Date());
   const [historySelectedIdx, setHistorySelectedIdx] = useState(6);
@@ -875,13 +883,11 @@ export default function StatsScreen() {
     setCalMonth(m);
   };
 
-  const historyForwardDisabled =
-    historyTab !== 'monthly' && isHistoryAnchorFuture(historyAnchor, historyTab);
+  const historyForwardDisabled = isHistoryAnchorFuture(historyAnchor, historyTab);
   const historyPeriodLabel = formatHistoryPeriod(historyTab, historyAnchor);
   const historyStats = useMemo<DayStat[]>(() => {
     if (historyTab === 'daily') return buildHourlyStats(sessions, historyAnchor);
-    if (historyTab === 'weekly') return buildThisWeekStats(sessions, historyAnchor);
-    return [];
+    return buildThisWeekStats(sessions, historyAnchor);
   }, [historyTab, historyAnchor, sessions]);
 
   const handleHistoryTabChange = (tab: HistoryTab) => {
@@ -930,7 +936,9 @@ export default function StatsScreen() {
         showsVerticalScrollIndicator={false}
       >
         <Text style={styles.title}>Stats</Text>
-        <Text style={styles.sub}>{historyPeriodLabel}</Text>
+        {dashboardTab === 'history' && (
+          <Text style={styles.sub}>{historyPeriodLabel}</Text>
+        )}
 
         {/* ── Summary row ────────────────────────────── */}
         <View style={styles.summaryRow}>
@@ -950,83 +958,70 @@ export default function StatsScreen() {
           ))}
         </View>
 
-        <LeaderboardCard currentUserId={userId} useMock={!userId} />
-
-        {/* ── Focus History (Daily / Weekly / Monthly) ─── */}
-        <View style={styles.section}>
-          <View style={styles.flatCard}>
-            <View style={styles.chartCard}>
-              <Text style={styles.chartTitle}>Focus History</Text>
-
-              <View style={styles.periodModes}>
-                {(
-                  [
-                    { key: 'daily'   as const, label: 'Daily'   },
-                    { key: 'weekly'  as const, label: 'Weekly'  },
-                    { key: 'monthly' as const, label: 'Monthly' },
-                  ] as const
-                ).map(({ key, label }) => (
-                  <TouchableOpacity
-                    key={key}
-                    onPress={() => handleHistoryTabChange(key)}
-                    activeOpacity={0.7}
-                  >
-                    <Text
-                      style={[
-                        styles.periodModeLabel,
-                        historyTab === key && styles.periodModeLabelActive,
-                      ]}
-                    >
-                      {label}
-                    </Text>
-                  </TouchableOpacity>
-                ))}
-              </View>
-
-              {historyTab !== 'monthly' && (
-                <View style={styles.chartNav}>
-                  <TouchableOpacity
-                    onPress={handleHistoryBack}
-                    style={styles.chartNavBtn}
-                    activeOpacity={0.6}
-                  >
-                    <Text style={styles.chartNavArrow}>‹</Text>
-                  </TouchableOpacity>
-                  <Text style={styles.chartPeriodLabel}>{historyPeriodLabel}</Text>
-                  <TouchableOpacity
-                    onPress={handleHistoryForward}
-                    style={styles.chartNavBtn}
-                    activeOpacity={0.6}
-                    disabled={historyForwardDisabled}
-                  >
-                    <Text
-                      style={[
-                        styles.chartNavArrow,
-                        historyForwardDisabled && styles.chartNavArrowDisabled,
-                      ]}
-                    >
-                      ›
-                    </Text>
-                  </TouchableOpacity>
-                </View>
-              )}
-
-              {historyTab === 'monthly' ? (
-                <View style={styles.calInner}>
-                  <FocusCalendar
-                    year={calYear}
-                    month={calMonth}
-                    data={calData}
-                    onMonthChange={handleMonthChange}
-                  />
-                </View>
-              ) : (
+        {/* ── Main Dashboard ──────────────────────────── */}
+        <View style={styles.dashboardRow}>
+          {/* Left: content card */}
+          <View style={[styles.dashboardLeft, styles.flatCard]}>
+            <View style={styles.dashboardLeftCard}>
+              {dashboardTab === 'history' && (
                 <>
+                  <Text style={styles.chartTitle}>Focus History</Text>
+                  <View style={styles.periodModes}>
+                    {(
+                      [
+                        { key: 'daily'  as const, label: 'Daily'  },
+                        { key: 'weekly' as const, label: 'Weekly' },
+                      ] as const
+                    ).map(({ key, label }) => (
+                      <TouchableOpacity
+                        key={key}
+                        onPress={() => handleHistoryTabChange(key)}
+                        activeOpacity={0.7}
+                      >
+                        <Text
+                          style={[
+                            styles.periodModeLabel,
+                            historyTab === key && styles.periodModeLabelActive,
+                          ]}
+                        >
+                          {label}
+                        </Text>
+                      </TouchableOpacity>
+                    ))}
+                  </View>
+
+                  <View style={styles.chartNav}>
+                    <TouchableOpacity
+                      onPress={handleHistoryBack}
+                      style={styles.chartNavBtn}
+                      activeOpacity={0.6}
+                    >
+                      <Text style={styles.chartNavArrow}>‹</Text>
+                    </TouchableOpacity>
+                    <Text style={styles.chartPeriodLabel}>{historyPeriodLabel}</Text>
+                    <TouchableOpacity
+                      onPress={handleHistoryForward}
+                      style={styles.chartNavBtn}
+                      activeOpacity={0.6}
+                      disabled={historyForwardDisabled}
+                    >
+                      <Text
+                        style={[
+                          styles.chartNavArrow,
+                          historyForwardDisabled && styles.chartNavArrowDisabled,
+                        ]}
+                      >
+                        ›
+                      </Text>
+                    </TouchableOpacity>
+                  </View>
+
                   <LineChart
                     chartStats={historyStats}
                     selectedIndex={historySelectedIdx}
                     onSelect={setHistorySelectedIdx}
                     hideDotWhenEmpty={historyTab === 'daily'}
+                    width={CHART_W_INNER}
                   />
                   {historyStats[historySelectedIdx] && (
                     <View style={styles.selectedDetail}>
@@ -1041,46 +1036,91 @@ export default function StatsScreen() {
                   )}
                 </>
               )}
+
+              {dashboardTab === 'breakdown' && (
+                <>
+                  <Text style={[styles.chartTitle, styles.chartTitleLeft]}>
+                    Focus Breakdown
+                  </Text>
+                  <View style={styles.periodModes}>
+                    {(
+                      [
+                        { key: 'category' as const, label: 'Category' },
+                        { key: 'task' as const, label: 'Task' },
+                      ] as const
+                    ).map(({ key, label }) => (
+                      <TouchableOpacity
+                        key={key}
+                        onPress={() => {
+                          play('tap');
+                          setFocusGroupMode(key);
+                        }}
+                        activeOpacity={0.7}
+                      >
+                        <Text
+                          style={[
+                            styles.periodModeLabel,
+                            focusGroupMode === key && styles.periodModeLabelActive,
+                          ]}
+                        >
+                          {label}
+                        </Text>
+                      </TouchableOpacity>
+                    ))}
+                  </View>
+                  <CategoryBarChart
+                    stats={focusGroupStats}
+                    emptyText="No focus data yet"
+                  />
+                </>
+              )}
+
+              {dashboardTab === 'ranking' && (
+                <LeaderboardCard currentUserId={userId} useMock={!userId} embedded />
+              )}
             </View>
+          </View>
+
+          {/* Right: nav tabs */}
+          <View style={styles.dashboardNavCol}>
+            {(
+              [
+                { key: 'history'   as const, label: 'Focus\nHistory'   },
+                { key: 'breakdown' as const, label: 'Focus\nBreakdown' },
+                { key: 'ranking'   as const, label: 'Ranking'          },
+              ] as const
+            ).map(({ key, label }) => (
+              <TouchableOpacity
+                key={key}
+                style={[
+                  styles.dashboardNavBtn,
+                  dashboardTab === key && styles.dashboardNavBtnActive,
+                ]}
+                onPress={() => setDashboardTab(key)}
+                activeOpacity={0.8}
+              >
+                <Text
+                  style={[
+                    styles.dashboardNavLabel,
+                    dashboardTab === key && styles.dashboardNavLabelActive,
+                  ]}
+                >
+                  {label}
+                </Text>
+              </TouchableOpacity>
+            ))}
           </View>
         </View>
 
-        {/* ── Focus by task category ─────────────────── */}
+        {/* ── Monthly Calendar (standalone) ──────────── */}
         <View style={styles.section}>
           <View style={styles.flatCard}>
-            <View style={[styles.breakdownCard, styles.breakdownCardStretch]}>
-              <Text style={[styles.chartTitle, styles.chartTitleLeft]}>
-                Focus Breakdown
-              </Text>
-              <View style={styles.periodModes}>
-                {(
-                  [
-                    { key: 'category' as const, label: 'Category' },
-                    { key: 'task' as const, label: 'Task' },
-                  ] as const
-                ).map(({ key, label }) => (
-                  <TouchableOpacity
-                    key={key}
-                    onPress={() => {
-                      play('tap');
-                      setFocusGroupMode(key);
-                    }}
-                    activeOpacity={0.7}
-                  >
-                    <Text
-                      style={[
-                        styles.periodModeLabel,
-                        focusGroupMode === key && styles.periodModeLabelActive,
-                      ]}
-                    >
-                      {label}
-                    </Text>
-                  </TouchableOpacity>
-                ))}
-              </View>
-              <CategoryBarChart
-                stats={focusGroupStats}
-                emptyText="No focus data yet"
+            <View style={styles.calInner}>
+              <FocusCalendar
+                year={calYear}
+                month={calMonth}
+                data={calData}
+                onMonthChange={handleMonthChange}
               />
             </View>
           </View>
