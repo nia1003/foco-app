@@ -837,7 +837,7 @@ function HistoryBarChart({
 }
 
 // ── Radar Chart ──────────────────────────────────────────────────
-function RadarChart({ data, dominantType }: { data: Record<string, number>; dominantType: FocusType }) {
+function RadarChart({ data }: { data: Record<string, number> }) {
   const SIZE = 260;
   const cx = SIZE / 2;
   const cy = SIZE / 2;
@@ -863,10 +863,6 @@ function RadarChart({ data, dominantType }: { data: Record<string, number>; domi
   });
   const polygonPoints = dataPoints.map((p) => `${p.x},${p.y}`).join(' ');
 
-  // Polygon uses dominant type color
-  const polyFill = DISC_COLOR[dominantType] + '55';
-  const polyStroke = DISC_TEXT_COLOR[dominantType];
-
   return (
     <Svg width={SIZE} height={SIZE}>
       {/* Grid rings */}
@@ -886,12 +882,12 @@ function RadarChart({ data, dominantType }: { data: Record<string, number>; domi
         />
       ))}
 
-      {/* Data fill — dominant type color */}
-      <Polygon points={polygonPoints} fill={polyFill} stroke={polyStroke} strokeWidth={2} />
+      {/* Data fill */}
+      <Polygon points={polygonPoints} fill="rgba(236,197,254,0.30)" stroke={C_PURPLE} strokeWidth={2} />
 
-      {/* Data dots — each axis's own type color */}
+      {/* Data dots */}
       {dataPoints.map((p) => (
-        <Circle key={p.key} cx={p.x} cy={p.y} r={5} fill={DISC_TEXT_COLOR[p.key as FocusType]} />
+        <Circle key={p.key} cx={p.x} cy={p.y} r={5} fill={C_PURPLE} />
       ))}
 
       {/* Icon labels */}
@@ -899,7 +895,7 @@ function RadarChart({ data, dominantType }: { data: Record<string, number>; domi
         const lx = cx + labelR * Math.cos(angle);
         const ly = cy + labelR * Math.sin(angle);
         return (
-          <SvgText key={key} x={lx} y={ly + 5} textAnchor="middle" fontSize={16} fill={DISC_TEXT_COLOR[key]} fontWeight="700">
+          <SvgText key={key} x={lx} y={ly + 5} textAnchor="middle" fontSize={16} fill={DISC_COLOR[key]} fontWeight="700">
             {DISC_ICON[key]}
           </SvgText>
         );
@@ -1558,7 +1554,7 @@ export default function StatsScreen() {
 
                 {/* Radar chart — below detail */}
                 <View style={styles.radarWrapper}>
-                  <RadarChart data={discData} dominantType={dominant} />
+                  <RadarChart data={discData} />
                 </View>
 
               </View>

@@ -28,16 +28,21 @@ function dayFocusSec(entry: DayData | undefined): number {
   return entry.sessions.reduce((acc, s) => acc + s.duration_min * 60, 0);
 }
 
+// Fluorescent lime (#E6FF97) — opacity encodes focus intensity
+// Keeps the brand pastel-neon palette consistent across the app
 function getDotBgFromFocusLevel(level: number, isDark: boolean): string {
   if (level <= 0) {
-    return isDark ? 'rgba(255,255,255,0.08)' : 'rgba(26,22,34,0.07)';
+    return isDark ? 'rgba(255,255,255,0.07)' : 'rgba(26,22,34,0.06)';
   }
-  const minOp = isDark ? 0.28 : 0.30;
-  const maxOp = isDark ? 0.92 : 0.90;
-  const op = minOp + Math.min(Math.max(level, 0), 1) * (maxOp - minOp);
+  const clamped = Math.min(Math.max(level, 0), 1);
+  // light mode: lime at 20%–95% opacity; dark mode: slightly brighter base
+  const minOp = isDark ? 0.22 : 0.18;
+  const maxOp = isDark ? 0.90 : 0.85;
+  const op = minOp + clamped * (maxOp - minOp);
+  // #E6FF97 = rgb(230,255,151)
   return isDark
-    ? `rgba(90,160,220,${op.toFixed(2)})`
-    : `rgba(60,140,200,${op.toFixed(2)})`;
+    ? `rgba(210,255,120,${op.toFixed(2)})`
+    : `rgba(180,230,80,${op.toFixed(2)})`;
 }
 
 function formatFocusMinutes(sec: number): string {
