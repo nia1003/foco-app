@@ -1200,12 +1200,6 @@ export default function StatsScreen() {
       setHistoryAnchor((prev) => shiftHistoryAnchor(prev, historyTab, 1));
   };
 
-  const [expandedTile, setExpandedTile] = useState<FocusType | null>(null);
-  const handleTilePress = (key: FocusType) => {
-    play('tap');
-    setExpandedTile((prev) => (prev === key ? null : key));
-  };
-
   const personalityStats = useMemo(() => buildFocusPersonalityStats(sessions), [sessions]);
   const { discData, dominant, confidence, reasonChips, riskSignals, recommendation, sessionCount: personalitySessionCount, avgQuality, avgCompletion, avgInterruptions, trend } = personalityStats;
   const dominantCopy = FOCUS_PERSONALITY_COPY[dominant];
@@ -1537,93 +1531,83 @@ export default function StatsScreen() {
                   <RadarChart data={discData} />
                 </View>
 
-                {/* ── Type tiles 2×2 grid ── */}
-                <View style={styles.typeTilesGrid}>
-                  {(['conscientiousness', 'dominance', 'steadiness', 'influence'] as FocusType[]).map((key) => {
-                    const isDominant = key === dominant;
-                    const copy = FOCUS_PERSONALITY_COPY[key];
-                    const isOpen = expandedTile === key;
-                    const tc = DISC_TEXT_COLOR[key];
-                    return (
-                      <TouchableOpacity
-                        key={key}
-                        activeOpacity={0.85}
-                        onPress={() => handleTilePress(key)}
-                        style={[
-                          styles.typeTile,
-                          { backgroundColor: DISC_COLOR[key] },
-                          isDominant && styles.typeTileDominant,
-                        ]}
-                      >
-                        <View style={styles.typeTileTopRow}>
-                          <Text style={[styles.typeTileIcon, { color: tc }]}>
-                            {DISC_ICON[key]}
-                          </Text>
-                          {isDominant && (
-                            <View style={[styles.typeTileBadge, { backgroundColor: tc + '22' }]}>
-                              <Text style={[styles.typeTileBadgeText, { color: tc }]}>主型</Text>
-                            </View>
-                          )}
-                          <Text style={[styles.typeTileChevron, { color: tc + '88' }]}>
-                            {isOpen ? '▲' : '▼'}
-                          </Text>
+                {/* ── 主型詳情（在白色卡片內） ── */}
+                <View style={styles.dominantDetail}>
+                  <View style={[styles.dominantDetailAccent, { backgroundColor: DISC_COLOR[dominant] }]} />
+
+                  <Text style={[styles.dominantDetailSectionLabel, { color: DISC_TEXT_COLOR[dominant] }]}>優勢</Text>
+                  <View style={styles.dominantDetailChips}>
+                    {dominantCopy.strengths.map((s) => (
+                      <View key={s} style={[styles.dominantDetailChip, { backgroundColor: DISC_COLOR[dominant] }]}>
+                        <Text style={[styles.dominantDetailChipText, { color: DISC_TEXT_COLOR[dominant] }]}>{s}</Text>
+                      </View>
+                    ))}
+                  </View>
+
+                  <Text style={[styles.dominantDetailSectionLabel, { color: DISC_TEXT_COLOR[dominant] }]}>注意</Text>
+                  <Text style={styles.dominantDetailBody}>{dominantCopy.watchout}</Text>
+
+                  <Text style={[styles.dominantDetailSectionLabel, { color: DISC_TEXT_COLOR[dominant] }]}>下次試試</Text>
+                  {dominantCopy.tips.map((tip, i) => (
+                    <View key={i} style={styles.dominantDetailTipRow}>
+                      <View style={[styles.dominantDetailTipDot, { backgroundColor: DISC_TEXT_COLOR[dominant] }]} />
+                      <Text style={styles.dominantDetailBody}>{tip}</Text>
+                    </View>
+                  ))}
+
+                  {avgQuality > 0 && (
+                    <View style={[styles.dominantDetailStats, { borderTopColor: DISC_COLOR[dominant] }]}>
+                      <Text style={[styles.dominantDetailStatsLabel, { color: DISC_TEXT_COLOR[dominant] }]}>你的近況</Text>
+                      <View style={styles.dominantDetailStatsRow}>
+                        <View style={styles.dominantDetailStatItem}>
+                          <Text style={styles.dominantDetailStatNum}>{avgQuality}</Text>
+                          <Text style={styles.dominantDetailStatCap}>品質分</Text>
                         </View>
-                        <Text style={[styles.typeTileName, { color: tc }]}>{copy.label}</Text>
-                        <Text
-                          style={[styles.typeTileTagline, { color: tc + 'CC' }]}
-                          numberOfLines={isOpen ? undefined : 2}
-                        >
-                          {copy.tagline}
-                        </Text>
-
-                        {isOpen && (
-                          <View style={styles.typeTileExpand}>
-                            <Text style={[styles.typeTileExpandLabel, { color: tc }]}>優勢</Text>
-                            <Text style={[styles.typeTileExpandText, { color: tc + 'CC' }]}>
-                              {copy.strengths.join('、')}
-                            </Text>
-
-                            <Text style={[styles.typeTileExpandLabel, { color: tc }]}>注意</Text>
-                            <Text style={[styles.typeTileExpandText, { color: tc + 'CC' }]}>
-                              {copy.watchout}
-                            </Text>
-
-                            <Text style={[styles.typeTileExpandLabel, { color: tc }]}>下次試試</Text>
-                            {copy.tips.map((tip, i) => (
-                              <Text key={i} style={[styles.typeTileExpandTip, { color: tc + 'DD' }]}>
-                                · {tip}
-                              </Text>
-                            ))}
-
-                            {isDominant && (
-                              <View style={[styles.typeTileLiveStats, { borderTopColor: tc + '22' }]}>
-                                <Text style={[styles.typeTileLiveStatLabel, { color: tc + '99' }]}>你的近況</Text>
-                                <Text style={[styles.typeTileLiveStat, { color: tc }]}>
-                                  平均品質分 {avgQuality}
-                                </Text>
-                                <Text style={[styles.typeTileLiveStat, { color: tc }]}>
-                                  平均完成率 {avgCompletion}%
-                                </Text>
-                                <Text style={[styles.typeTileLiveStat, { color: tc }]}>
-                                  平均中斷 {avgInterruptions} 次
-                                </Text>
-                                {trend >= 5 && (
-                                  <Text style={[styles.typeTileLiveStat, { color: tc }]}>↑ 最近品質上升中</Text>
-                                )}
-                                {trend <= -5 && (
-                                  <Text style={[styles.typeTileLiveStat, { color: tc }]}>↓ 最近品質略有下滑</Text>
-                                )}
-                              </View>
-                            )}
-                          </View>
-                        )}
-                      </TouchableOpacity>
-                    );
-                  })}
+                        <View style={styles.dominantDetailStatItem}>
+                          <Text style={styles.dominantDetailStatNum}>{avgCompletion}%</Text>
+                          <Text style={styles.dominantDetailStatCap}>完成率</Text>
+                        </View>
+                        <View style={styles.dominantDetailStatItem}>
+                          <Text style={styles.dominantDetailStatNum}>{avgInterruptions}</Text>
+                          <Text style={styles.dominantDetailStatCap}>平均中斷</Text>
+                        </View>
+                      </View>
+                      {trend >= 5  && <Text style={[styles.dominantDetailTrend, { color: '#4A7C59' }]}>↑ 最近品質上升中</Text>}
+                      {trend <= -5 && <Text style={[styles.dominantDetailTrend, { color: '#8B4040' }]}>↓ 最近品質略有下滑</Text>}
+                    </View>
+                  )}
                 </View>
 
               </View>
           </View>
+
+          {/* ── 其他三型水平滑動 ── */}
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.otherTypesScroll}
+          >
+            {(['conscientiousness', 'dominance', 'steadiness', 'influence'] as FocusType[])
+              .filter((k) => k !== dominant)
+              .map((key) => {
+                const copy = FOCUS_PERSONALITY_COPY[key];
+                const tc = DISC_TEXT_COLOR[key];
+                return (
+                  <View key={key} style={[styles.otherTypeCard, { backgroundColor: DISC_COLOR[key] }]}>
+                    <Text style={[styles.otherTypeIcon, { color: tc }]}>{DISC_ICON[key]}</Text>
+                    <Text style={[styles.otherTypeName, { color: tc }]}>{copy.label}</Text>
+                    <Text style={[styles.otherTypeTagline, { color: tc + 'CC' }]}>{copy.tagline}</Text>
+                    <View style={styles.otherTypeChips}>
+                      {copy.strengths.slice(0, 2).map((s) => (
+                        <View key={s} style={[styles.otherTypeChip, { backgroundColor: tc + '18' }]}>
+                          <Text style={[styles.otherTypeChipText, { color: tc }]}>{s}</Text>
+                        </View>
+                      ))}
+                    </View>
+                  </View>
+                );
+              })}
+          </ScrollView>
         </View>
 
         {/* ── Recent sessions ─────────────────────────── */}
