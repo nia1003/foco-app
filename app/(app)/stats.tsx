@@ -1030,7 +1030,7 @@ function DaySessionsSheet({
   );
 }
 
-// ── Session Detail Modal (full Focus Card) ────────────────────────────
+// ── Session Detail Modal (Two-Page Focus Card) ────────────────────────────
 function SessionDetailModal({
   visible,
   session,
@@ -1044,33 +1044,97 @@ function SessionDetailModal({
   petImage: any;
   onClose: () => void;
 }) {
+  const [currentPage, setCurrentPage] = useState(0);
+  const SCREEN_W = Dimensions.get('window').width;
+
+  // 每次打開卡片都回到第一頁
+  useEffect(() => {
+    if (visible) setCurrentPage(0);
+  }, [visible]);
+
   if (!session) return null;
   const input = sessionRecordToShareInput(session);
+  const CARD_W = SCREEN_W - 64;
+
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.55)', justifyContent: 'center', alignItems: 'center' }}>
-        <View>
-          <TouchableOpacity
-            onPress={onClose}
-            style={{ alignSelf: 'flex-start', marginBottom: 10 }}
-            hitSlop={{ top: 8, right: 8, bottom: 8, left: 8 }}
+      <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.7)' }}>
+        
+        {/* 右上角關閉按鈕 */}
+        <TouchableOpacity
+          onPress={onClose}
+          style={{ alignSelf: 'flex-end', marginTop: 60, marginRight: 24, padding: 8 }}
+          hitSlop={{ top: 12, right: 12, bottom: 12, left: 12 }}
+        >
+          <Text style={{ fontSize: 32, fontWeight: '300', color: '#fff' }}>×</Text>
+        </TouchableOpacity>
+
+        {/* 水平翻頁 ScrollView */}
+        <View style={{ flex: 1, justifyContent: 'center' }}>
+          <ScrollView
+            horizontal
+            pagingEnabled
+            showsHorizontalScrollIndicator={false}
+            onMomentumScrollEnd={(e) => {
+              const page = Math.round(e.nativeEvent.contentOffset.x / SCREEN_W);
+              setCurrentPage(page);
+            }}
           >
-            <Text style={{ fontSize: 14, fontWeight: '600', color: 'rgba(255,255,255,0.85)', letterSpacing: 0.3 }}>
-              × Close
-            </Text>
-          </TouchableOpacity>
-          <SessionShareCard
-            qualityScore={input.quality_score}
-            duration={input.actual_duration}
-            pauses={input.pause_count}
-            leftApp={input.left_app_count}
-            startedAt={input.started_at}
-            taskTitle={input.task_title}
-            events={input.events ?? []}
-            petName={petName}
-            petImage={petImage}
-          />
+            {/* ── 第一頁：正面 ── */}
+            <View style={{ width: SCREEN_W, alignItems: 'center', justifyContent: 'center' }}>
+              <SessionShareCard
+                pageMode="front"
+                qualityScore={input.quality_score}
+                duration={input.actual_duration}
+                pauses={input.pause_count}
+                leftApp={input.left_app_count}
+                leftAppTotalSec={session.left_app_total_sec ?? 0}
+                startedAt={input.started_at}
+                taskTitle={input.task_title}
+                events={input.events ?? []}
+                petName={petName}
+                petImage={petImage}
+                completionPercent={session.completion_percent ?? undefined}
+                moodScore={session.mood_score ?? undefined}
+                distractionReasons={(session.distraction_reasons as string[]) ?? undefined}
+                cardWidth={CARD_W}
+              />
+            </View>
+
+            {/* ── 第二頁：背面 ── */}
+            <View style={{ width: SCREEN_W, alignItems: 'center', justifyContent: 'center' }}>
+              <SessionShareCard
+                pageMode="back"
+                qualityScore={input.quality_score}
+                duration={input.actual_duration}
+                pauses={input.pause_count}
+                leftApp={input.left_app_count}
+                leftAppTotalSec={session.left_app_total_sec ?? 0}
+                startedAt={input.started_at}
+                taskTitle={input.task_title}
+                events={input.events ?? []}
+                petName={petName}
+                petImage={petImage}
+                completionPercent={session.completion_percent ?? undefined}
+                moodScore={session.mood_score ?? undefined}
+                distractionReasons={(session.distraction_reasons as string[]) ?? undefined}
+                cardWidth={CARD_W}
+              />
+            </View>
+          </ScrollView>
         </View>
+
+        {/* 底部翻頁提示 (白點指示器) */}
+        <View style={{ alignItems: 'center', paddingBottom: 50 }}>
+          <View style={{ flexDirection: 'row', gap: 10, marginBottom: 12 }}>
+            <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: currentPage === 0 ? '#fff' : 'rgba(255,255,255,0.3)' }} />
+            <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: currentPage === 1 ? '#fff' : 'rgba(255,255,255,0.3)' }} />
+          </View>
+          <Text style={{ fontSize: 13, color: 'rgba(255,255,255,0.7)', letterSpacing: 1 }}>
+            左右滑動翻面 ↔
+          </Text>
+        </View>
+
       </View>
     </Modal>
   );

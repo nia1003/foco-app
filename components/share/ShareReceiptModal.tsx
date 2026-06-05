@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Alert,
-  Dimensions,
   Image,
   Modal,
   Platform,
@@ -25,12 +24,7 @@ import { buildReceiptData } from './buildReceiptData';
 import { useAppTheme } from '@/hooks/useAppTheme';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 import type { AppTheme } from '@/hooks/useAppTheme';
-import { SessionShareCard } from './SessionShareCard';
-import { sessionRecordToShareInput } from './sessionShareUtils';
 import type { SavedSignature } from './signatureTypes';
-
-type ShareTab = 'receipt' | 'focus';
-const FOCUS_CARD_W = Dimensions.get('window').width - 88;
 
 const MONO = Platform.OS === 'ios' ? 'Courier New' : 'monospace';
 const RULE = '- - - - - - - - - - - - - - - - - - - -';
@@ -98,8 +92,6 @@ export function ShareReceiptModal({
   const { activePet, pets: allPets } = usePetStore();
   const captureRefView = useRef<View>(null);
 
-  const [shareTab, setShareTab] = useState<ShareTab>('receipt');
-  const [sessionIndex, setSessionIndex] = useState(0);
   const [selectedPetId, setSelectedPetId] = useState('sunion');
   const [petPickerOpen, setPetPickerOpen] = useState(false);
   const [signature, setSignature] = useState<SavedSignature | null>(null);
@@ -107,12 +99,9 @@ export function ShareReceiptModal({
 
   const prevVisible = useRef(false);
 
-  // 關鍵修復：每次打開 Modal 時，直接使用全域狀態庫中你最後選擇的寵物 (activePet)
+  // 打開 Modal 時，直接使用全域狀態庫中最後選擇的寵物
   useEffect(() => {
     if (visible && !prevVisible.current) {
-      setShareTab('receipt');
-      setSessionIndex(0);
-
       let targetId = 'sunion';
       if (activePet) {
         const match = UNLOCKED_PETS.find(p =>
@@ -122,15 +111,10 @@ export function ShareReceiptModal({
         );
         if (match) targetId = match.id;
       }
-
       setSelectedPetId(targetId);
     }
     prevVisible.current = visible;
   }, [visible, activePet]);
-
-  useEffect(() => {
-    setSessionIndex(0);
-  }, [selectedPetId]);
 
   const petSessions = useMemo(() => {
     if (!sessions) return [];
@@ -157,10 +141,6 @@ export function ShareReceiptModal({
     });
   }, [sessions, selectedPetId, allPets]);
 
-  const shareableSessions = useMemo(() => petSessions.slice(0, 10), [petSessions]);
-  const currentSession = shareableSessions[sessionIndex];
-  const sessionInput = currentSession ? sessionRecordToShareInput(currentSession) : null;
-
   const receipt = useMemo(
     () => buildReceiptData(petSessions, tasks, { userName, userEmail, petLevel }),
     [petSessions, tasks, userName, userEmail, petLevel],
@@ -180,7 +160,7 @@ export function ShareReceiptModal({
       if (canShare) {
         await Sharing.shareAsync(uri, {
           mimeType: 'image/png',
-          dialogTitle: shareTab === 'receipt' ? "Share today's receipt" : 'Share focus card',
+          dialogTitle: "Share today's receipt",
         });
       } else {
         Alert.alert('無法分享', '此裝置不支援分享功能');
@@ -197,113 +177,74 @@ export function ShareReceiptModal({
           <Text style={styles.closeText}>✕ Close</Text>
         </TouchableOpacity>
 
-        <View style={styles.tabRow}>
-          <TouchableOpacity style={[styles.tabBtn, shareTab === 'receipt' && chromeStyles.tabBtnActive]} onPress={() => setShareTab('receipt')} activeOpacity={0.8}>
-            <Text style={[styles.tabBtnText, shareTab === 'receipt' && chromeStyles.tabBtnTextActive]}>Receipt</Text>
-          </TouchableOpacity>
-          <TouchableOpacity style={[styles.tabBtn, shareTab === 'focus' && chromeStyles.tabBtnActive]} onPress={() => setShareTab('focus')} activeOpacity={0.8}>
-            <Text style={[styles.tabBtnText, shareTab === 'focus' && chromeStyles.tabBtnTextActive]}>Focus Card</Text>
-          </TouchableOpacity>
-        </View>
-
         <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
           <View ref={captureRefView} collapsable={false} style={styles.captureFrame}>
-            {shareTab === 'receipt' ? (
-              <View style={styles.receipt}>
-                <Text style={styles.brand}>FOCO</Text>
-                <Text style={styles.brandSub}>TODAY'S RECEIPT</Text>
-                <ReceiptRule />
-                <View style={styles.profileRow}>
-                  <TouchableOpacity style={styles.avatarBox} onPress={() => setPetPickerOpen(true)} activeOpacity={0.85}>
-                    {receiptPetDef.UpgradeModelComponent ? (
-                      <PetRenderer pet={receiptPetDef} size={72} level={currentPetLevel} force2D={true} />
-                    ) : (
-                      <Image source={finalPetImage} style={styles.avatarImg} resizeMode="contain" />
-                    )}
-                    <Text style={styles.avatarTapHint}>tap</Text>
-                  </TouchableOpacity>
-                  <View style={styles.profileMeta}>
-                    <ReceiptRow left="name" right={receipt.name} />
-                    <ReceiptRow left="mood" right={receipt.mood} />
-                    <ReceiptRow left="role" right={receipt.role} />
-                    <ReceiptRow left="day" right={receipt.dayName} />
-                  </View>
-                </View>
-
-                <ReceiptRule />
-                <ReceiptRow left="DATE" right={receipt.dateStr} />
-                <ReceiptRow left="TIME" right={receipt.timeStr} />
-                <ReceiptRow left="NO." right={receipt.receiptNo} />
-
-                <ReceiptRule />
-                <Text style={styles.sectionLabel}>TODAY LOG</Text>
-                {receipt.logItems.length === 0 ? (
-                  <Text style={styles.emptyLog}>此寵物今日沒有專注紀錄</Text>
-                ) : (
-                  receipt.logItems.map((item, i) => <LogRow key={`${item.title}-${item.right}-${i}`} title={item.title} right={item.right} />)
-                )}
-
-                <ReceiptRule />
-                <ReceiptRow left="ITEMS COMPLETED" right={String(receipt.itemsCompleted).padStart(2, '0')} />
-                <ReceiptRow left="INTERRUPTIONS" right={String(receipt.interruptions).padStart(2, '0')} />
-
-                <View style={styles.ruleSolid} />
-                <ReceiptRow left="TOTAL ACTIVE TIME" right={receipt.totalActiveTime} bold />
-
-                <ReceiptRule />
-                <ReceiptRow left="AUTH" right={receipt.authCode} />
-                <View style={styles.row}>
-                  <Text style={styles.rowLeft}>STATUS</Text>
-                  <Text style={[styles.rowRight, styles.bold]}>APPROVED</Text>
-                </View>
-
-                <TouchableOpacity style={styles.signatureBlock} onPress={() => setSignatureOpen(true)} activeOpacity={0.85}>
-                  <Text style={styles.signatureHint}>SIGNATURE</Text>
-                  <View style={styles.signatureArea}>
-                    <SignaturePreview signature={signature} />
-                  </View>
+            <View style={styles.receipt}>
+              <Text style={styles.brand}>FOCO</Text>
+              <Text style={styles.brandSub}>TODAY'S RECEIPT</Text>
+              <ReceiptRule />
+              <View style={styles.profileRow}>
+                <TouchableOpacity style={styles.avatarBox} onPress={() => setPetPickerOpen(true)} activeOpacity={0.85}>
+                  {receiptPetDef.UpgradeModelComponent ? (
+                    <PetRenderer pet={receiptPetDef} size={72} level={currentPetLevel} force2D={true} />
+                  ) : (
+                    <Image source={finalPetImage} style={styles.avatarImg} resizeMode="contain" />
+                  )}
+                  <Text style={styles.avatarTapHint}>tap</Text>
                 </TouchableOpacity>
-
-                <View style={styles.ruleSolid} />
-                <BarcodeStrip value={receipt.barcodeValue} seed={receipt.barcodeSeed} />
-
-                <ReceiptRule />
-                <Text style={styles.thanks}>thank you for your day.</Text>
-                <Text style={styles.retain}>RETAIN THIS COPY FOR YOUR RECORDS</Text>
+                <View style={styles.profileMeta}>
+                  <ReceiptRow left="name" right={receipt.name} />
+                  <ReceiptRow left="mood" right={receipt.mood} />
+                  <ReceiptRow left="role" right={receipt.role} />
+                  <ReceiptRow left="day" right={receipt.dayName} />
+                </View>
               </View>
-            ) : sessionInput ? (
-              <View style={styles.focusCapture}>
-                {shareableSessions.length > 1 && (
-                  <View style={styles.sessionNav}>
-                    <TouchableOpacity style={styles.sessionNavBtn} onPress={() => setSessionIndex((i) => Math.max(0, i - 1))} disabled={sessionIndex === 0} activeOpacity={0.7}>
-                      <Text style={[styles.sessionNavArrow, sessionIndex === 0 && styles.sessionNavDisabled]}>‹</Text>
-                    </TouchableOpacity>
-                    <Text style={styles.sessionNavLabel}>Session {sessionIndex + 1} / {shareableSessions.length}</Text>
-                    <TouchableOpacity style={styles.sessionNavBtn} onPress={() => setSessionIndex((i) => Math.min(shareableSessions.length - 1, i + 1))} disabled={sessionIndex >= shareableSessions.length - 1} activeOpacity={0.7}>
-                      <Text style={[styles.sessionNavArrow, sessionIndex >= shareableSessions.length - 1 && styles.sessionNavDisabled]}>›</Text>
-                    </TouchableOpacity>
-                  </View>
-                )}
-                <SessionShareCard
-                  qualityScore={sessionInput.quality_score}
-                  duration={sessionInput.actual_duration}
-                  pauses={sessionInput.pause_count}
-                  leftApp={sessionInput.left_app_count}
-                  startedAt={sessionInput.started_at}
-                  taskTitle={sessionInput.task_title}
-                  events={sessionInput.events}
-                  cardWidth={FOCUS_CARD_W}
-                  petName={receiptPetDef.name}   
-                  petImage={finalPetImage} 
-                />
+
+              <ReceiptRule />
+              <ReceiptRow left="DATE" right={receipt.dateStr} />
+              <ReceiptRow left="TIME" right={receipt.timeStr} />
+              <ReceiptRow left="NO." right={receipt.receiptNo} />
+
+              <ReceiptRule />
+              <Text style={styles.sectionLabel}>TODAY LOG</Text>
+              {receipt.logItems.length === 0 ? (
+                <Text style={styles.emptyLog}>此寵物今日沒有專注紀錄</Text>
+              ) : (
+                receipt.logItems.map((item, i) => <LogRow key={`${item.title}-${item.right}-${i}`} title={item.title} right={item.right} />)
+              )}
+
+              <ReceiptRule />
+              <ReceiptRow left="ITEMS COMPLETED" right={String(receipt.itemsCompleted).padStart(2, '0')} />
+              <ReceiptRow left="INTERRUPTIONS" right={String(receipt.interruptions).padStart(2, '0')} />
+
+              <View style={styles.ruleSolid} />
+              <ReceiptRow left="TOTAL ACTIVE TIME" right={receipt.totalActiveTime} bold />
+
+              <ReceiptRule />
+              <ReceiptRow left="AUTH" right={receipt.authCode} />
+              <View style={styles.row}>
+                <Text style={styles.rowLeft}>STATUS</Text>
+                <Text style={[styles.rowRight, styles.bold]}>APPROVED</Text>
               </View>
-            ) : (
-              <Text style={styles.emptyFocus}>此寵物目前沒有專注紀錄。</Text>
-            )}
+
+              <TouchableOpacity style={styles.signatureBlock} onPress={() => setSignatureOpen(true)} activeOpacity={0.85}>
+                <Text style={styles.signatureHint}>SIGNATURE</Text>
+                <View style={styles.signatureArea}>
+                  <SignaturePreview signature={signature} />
+                </View>
+              </TouchableOpacity>
+
+              <View style={styles.ruleSolid} />
+              <BarcodeStrip value={receipt.barcodeValue} seed={receipt.barcodeSeed} />
+
+              <ReceiptRule />
+              <Text style={styles.thanks}>thank you for your day.</Text>
+              <Text style={styles.retain}>RETAIN THIS COPY FOR YOUR RECORDS</Text>
+            </View>
           </View>
 
           <TouchableOpacity style={chromeStyles.shareBtn} onPress={handleShareImage} activeOpacity={0.88}>
-            <Text style={chromeStyles.shareBtnText}>Share</Text>
+            <Text style={chromeStyles.shareBtnText}>Share Receipt</Text>
           </TouchableOpacity>
         </ScrollView>
 
@@ -337,8 +278,6 @@ export function ShareReceiptModal({
 
 function createShareChromeStyles({ surfaces }: AppTheme) {
   return StyleSheet.create({
-    tabBtnActive: { backgroundColor: surfaces.ctaBg, borderColor: surfaces.ctaBg },
-    tabBtnTextActive: { color: surfaces.ctaText },
     shareBtn: { marginTop: 20, borderRadius: 8, paddingVertical: 16, alignItems: 'center', backgroundColor: surfaces.ctaBg },
     shareBtnText: { fontFamily: MONO, fontSize: 14, fontWeight: '700', color: surfaces.ctaText, letterSpacing: 2 },
   });
@@ -347,16 +286,6 @@ function createShareChromeStyles({ surfaces }: AppTheme) {
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   closeBtn: { paddingHorizontal: 20, paddingVertical: 10 },
-  tabRow: { flexDirection: 'row', marginHorizontal: 16, marginBottom: 12, gap: 8 },
-  tabBtn: { flex: 1, paddingVertical: 10, borderRadius: 8, borderWidth: 1, borderColor: 'rgba(20,16,28,0.15)', alignItems: 'center', backgroundColor: '#fafafa' },
-  tabBtnText: { fontFamily: MONO, fontSize: 12, fontWeight: '600', color: 'rgba(20,16,28,0.55)', letterSpacing: 0.5 },
-  focusCapture: { alignItems: 'center', width: '100%' },
-  sessionNav: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', width: '100%', marginBottom: 14, paddingHorizontal: 4 },
-  sessionNavBtn: { padding: 8 },
-  sessionNavArrow: { fontSize: 22, color: '#111', fontWeight: '300' },
-  sessionNavDisabled: { color: 'rgba(20,16,28,0.25)' },
-  sessionNavLabel: { fontFamily: MONO, fontSize: 11, color: 'rgba(20,16,28,0.5)', letterSpacing: 0.5 },
-  emptyFocus: { fontFamily: MONO, fontSize: 12, color: 'rgba(20,16,28,0.45)', textAlign: 'center', paddingVertical: 40 },
   closeText: { fontFamily: MONO, fontSize: 13, color: 'rgba(20,16,28,0.55)', letterSpacing: 0.5 },
   scroll: { flex: 1 },
   scrollContent: { paddingHorizontal: 16, paddingBottom: 32 },
