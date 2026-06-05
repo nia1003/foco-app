@@ -6,9 +6,11 @@
  */
 import React, { useEffect, useRef, useState } from 'react';
 import {
+  Alert,
   Animated,
   Dimensions,
   Keyboard,
+  Modal,
   PanResponder,
   Platform,
   ScrollView,
@@ -18,6 +20,9 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { captureRef } from 'react-native-view-shot';
+import * as Sharing from 'expo-sharing';
+import { PetShareCard } from '@/components/share/PetShareCard';
 import { useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PetRenderer } from '@/components/pets/PetRenderer';
@@ -79,6 +84,24 @@ export default function PetInfoScreen() {
   const level = Math.min(Math.max(pet.level, 1), 5) as 1 | 2 | 3 | 4 | 5;
   const info = LEVEL_INFO[level];
   const xpProgress = pet.xp_next_level > 0 ? pet.xp / pet.xp_next_level : 1;
+
+  // ── Pet share card ───────────────────────────
+  const [showShare, setShowShare] = useState(false);
+  const shareCardRef = useRef<View>(null);
+
+  const handleSharePet = async () => {
+    try {
+      const uri = await captureRef(shareCardRef, { format: 'png', quality: 1.0 });
+      const canShare = await Sharing.isAvailableAsync();
+      if (canShare) {
+        await Sharing.shareAsync(uri, { mimeType: 'image/png', dialogTitle: '分享寵物卡片' });
+      } else {
+        Alert.alert('無法分享', '此裝置不支援分享功能');
+      }
+    } catch {
+      Alert.alert('錯誤', '截圖失敗，請再試一次');
+    }
+  };
 
   // ── Inline chat state ────────────────────────
   const [chatText, setChatText] = useState('');
@@ -335,9 +358,46 @@ export default function PetInfoScreen() {
                 })}
               </View>
             </FrostCard>
+
+            {/* ── Share pet card button ── */}
+            <View style={styles.shareSection}>
+              <TouchableOpacity
+                style={[styles.sharePetBtn, { backgroundColor: petDef.accent }]}
+                onPress={() => setShowShare(true)}
+                activeOpacity={0.85}
+              >
+                <Text style={styles.sharePetBtnText}>分享寵物卡片 ↗</Text>
+              </TouchableOpacity>
+            </View>
+            <View style={{ height: 120 }} />
           </View>
         </ScrollView>
       </Animated.View>
+
+      {/* ── Pet Share Card Modal ── */}
+      <Modal visible={showShare} transparent animationType="fade" onRequestClose={() => setShowShare(false)}>
+        <View style={styles.shareOverlay}>
+          <View ref={shareCardRef} collapsable={false}>
+            <PetShareCard petDef={petDef} dbPet={pet} />
+          </View>
+          <View style={styles.shareModalBtns}>
+            <TouchableOpacity
+              style={[styles.shareModalBtn, { backgroundColor: petDef.accent }]}
+              onPress={handleSharePet}
+              activeOpacity={0.85}
+            >
+              <Text style={styles.shareModalBtnText}>儲存 / 分享 ↗</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={styles.shareModalClose}
+              onPress={() => setShowShare(false)}
+              activeOpacity={0.7}
+            >
+              <Text style={styles.shareModalCloseText}>關閉</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
 
       {/* ── Chat input bar — fades in on mount, floats above peek ── */}
       <Animated.View style={[styles.chatBar, { bottom: chatBarBottom }]}>
@@ -662,4 +722,28 @@ const styles = StyleSheet.create({
   },
   chatSendBtnDisabled: { opacity: 0.35 },
   chatSendIcon: { fontSize: 15, fontWeight: '700', color: '#fff' },
+
+  // Pet share
+  shareSection: { paddingHorizontal: 20, paddingTop: 16 },
+  sharePetBtn: {
+    borderRadius: 9999, paddingVertical: 14,
+    alignItems: 'center',
+    shadowColor: '#000', shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.10, shadowRadius: 6, elevation: 3,
+  },
+  sharePetBtnText: { fontSize: 14, fontWeight: '700', color: '#fff', letterSpacing: 0.5 },
+
+  shareOverlay: {
+    flex: 1, backgroundColor: 'rgba(0,0,0,0.6)',
+    justifyContent: 'center', alignItems: 'center',
+    padding: 24,
+  },
+  shareModalBtns: { width: '100%', marginTop: 16, gap: 10 },
+  shareModalBtn: {
+    borderRadius: 9999, paddingVertical: 14,
+    alignItems: 'center',
+  },
+  shareModalBtnText: { fontSize: 14, fontWeight: '700', color: '#fff', letterSpacing: 0.5 },
+  shareModalClose: { alignItems: 'center', paddingVertical: 12 },
+  shareModalCloseText: { fontSize: 14, color: 'rgba(255,255,255,0.7)' },
 });

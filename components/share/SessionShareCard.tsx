@@ -28,10 +28,33 @@ const TAG_DICT: Record<string, string> = {
   phone: '📱 手機通知', social: '👀 社群媒體', noise: '🔊 環境噪音',
   thought: '💭 想到其他事', rest: '☕ 需要休息', people: '🗣️ 旁人打擾', other: '🔧 其他'
 };
-const MOCK_APP_USAGE = [
-  { id: 'ig', name: 'Instagram', time: '12 分鐘', icon: '📷' },
-  { id: 'line', name: 'LINE', time: '5 分鐘', icon: '💬' },
-];
+interface DepartureRecord { timeStr: string; durationSec: number }
+
+function parseDepartures(events: SessionEvent[], startedAt: string): DepartureRecord[] {
+  const records: DepartureRecord[] = [];
+  let leftAt: number | null = null;
+  const startMs = startedAt ? new Date(startedAt).getTime() : 0;
+  for (const ev of events) {
+    if (ev.type === 'left_app') {
+      leftAt = ev.at;
+    } else if (ev.type === 'returned' && leftAt !== null) {
+      const d = new Date(leftAt);
+      records.push({
+        timeStr: `${d.getHours().toString().padStart(2,'0')}:${d.getMinutes().toString().padStart(2,'0')}`,
+        durationSec: Math.round((ev.at - leftAt) / 1000),
+      });
+      leftAt = null;
+    }
+  }
+  return records;
+}
+
+function formatShortDur(sec: number): string {
+  if (sec < 60) return `${sec} 秒`;
+  const m = Math.floor(sec / 60);
+  const s = sec % 60;
+  return s === 0 ? `${m} 分` : `${m} 分 ${s} 秒`;
+}
 
 function getLevel(score: number) {
   return QUALITY_LEVELS.find((l) => score >= l.min) ?? QUALITY_LEVELS[QUALITY_LEVELS.length - 1];
@@ -143,6 +166,7 @@ export function SessionShareCard({
   const segments = buildSegments(events, startedAt, duration);
   const storyText = useMemo(() => generateStory(petName, duration, qualityScore, taskTitle), [petName, duration, qualityScore, taskTitle]);
   const stampTextColor = level.color === '#ddc37a' ? '#9E8231' : level.color;
+  const departures = useMemo(() => parseDepartures(events, startedAt), [events, startedAt]);
 
   const showFront = pageMode === 'full' || pageMode === 'front';
   const showBack = pageMode === 'full' || pageMode === 'back';
@@ -208,16 +232,18 @@ export function SessionShareCard({
 
       {showBack && (
         <>
-          {/* ── 外在誘惑足跡 ── */}
+          {/* ── 離開紀錄 ── */}
           <View style={styles.detailSection}>
-            <Text style={[styles.sectionTitle, { color: level.color }]}>外在誘惑足跡</Text>
-            {leftApp > 0 ? (
+            <Text style={[styles.sectionTitle, { color: level.color }]}>
+              離開 App 紀錄 ({leftApp} 次 · {formatShortDur(leftAppTotalSec)})
+            </Text>
+            {departures.length > 0 ? (
               <View style={styles.mockAppList}>
-                {MOCK_APP_USAGE.map(app => (
-                  <View key={app.id} style={styles.mockAppRow}>
-                    <Text style={styles.mockAppIcon}>{app.icon}</Text>
-                    <Text style={styles.mockAppName}>{app.name}</Text>
-                    <Text style={styles.mockAppTime}>{app.time}</Text>
+                {departures.map((dep, i) => (
+                  <View key={i} style={styles.mockAppRow}>
+                    <Text style={styles.mockAppIcon}>📲</Text>
+                    <Text style={styles.mockAppName}>{dep.timeStr} 離開</Text>
+                    <Text style={styles.mockAppTime}>{formatShortDur(dep.durationSec)}</Text>
                   </View>
                 ))}
               </View>
