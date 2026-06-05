@@ -313,38 +313,7 @@ export function createStatsStyles({ colors, surfaces, screenBg }: AppTheme) {
     otherTypeChip: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999 },
     otherTypeChipText: { fontSize: 10, fontWeight: '600' },
 
-    recentCard: { padding: 22 },
-    sessionRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 12,
-      paddingVertical: 10,
-      borderBottomWidth: StyleSheet.hairlineWidth,
-      borderBottomColor: surfaces.dividerStrong,
-    },
-    sessionDot: {
-      width: 7,
-      height: 7,
-      borderRadius: 4,
-      flexShrink: 0,
-      backgroundColor: colors.pinkHot,
-    },
-    sessionInfo: { flex: 1 },
-    sessionTitle: {
-      fontSize: 14,
-      fontWeight: '600',
-      color: colors.ink,
-      textTransform: 'capitalize',
-    },
-    sessionSub: { fontSize: 11, color: colors.inkSoft, marginTop: 2 },
-    sessionRight: { alignItems: 'flex-end', gap: 1 },
-    sessionXP: {
-      fontSize: 14,
-      fontWeight: '700',
-      color: colors.ink,
-      letterSpacing: -0.3,
-    },
-    sessionXPLabel: { fontSize: 9, color: colors.inkFaint, letterSpacing: 0.8 },
+
     leaderboardPeriodRow: {
       flexDirection: 'row',
       gap: 16,

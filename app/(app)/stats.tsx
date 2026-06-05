@@ -720,15 +720,6 @@ function CategoryPieChart({
   );
 }
 
-function sessionTimeOfDay(isoStr: string): string {
-  const h = new Date(isoStr).getHours();
-  if (h < 6) return '深夜';
-  if (h < 12) return '早上';
-  if (h < 17) return '下午';
-  if (h < 21) return '傍晚';
-  return '夜晚';
-}
-
 // ── Line Chart ───────────────────────────────────────────────────
 function HistoryBarChart({
   chartStats,
@@ -1658,46 +1649,6 @@ export default function StatsScreen() {
           </ScrollView>
         </View>
 
-        {/* ── Recent sessions ─────────────────────────── */}
-        {sessions.length > 0 && (
-          <View style={styles.section}>
-            <View style={styles.flatCard}>
-              <View style={styles.recentCard}>
-                <Text style={styles.chartTitle}>Recent sessions</Text>
-                {sessions.slice(0, 5).map((s) => {
-                  const mins = Math.floor(s.actual_duration / 60);
-                  const refTime = s.started_at ?? s.ended_at;
-                  const date = new Date(s.ended_at);
-                  const dateStr = `${
-                    MONTHS[date.getMonth()]
-                  } ${date.getDate()}`;
-                  const timeOfDay = sessionTimeOfDay(refTime);
-                  const tasksData = s.tasks;
-                  const taskName = Array.isArray(tasksData)
-                    ? tasksData[0]?.title ?? null
-                    : tasksData?.title ?? null;
-                  return (
-                    <View key={s.id} style={styles.sessionRow}>
-                      <View style={styles.sessionDot} />
-                      <View style={styles.sessionInfo}>
-                        <Text style={styles.sessionTitle}>
-                          {taskName ?? `${mins}m focus`}
-                        </Text>
-                        <Text style={styles.sessionSub}>
-                          {timeOfDay} · {dateStr} · {mins}m
-                        </Text>
-                      </View>
-                      <View style={styles.sessionRight}>
-                        <Text style={styles.sessionXP}>+{s.xp_earned}</Text>
-                        <Text style={styles.sessionXPLabel}>XP</Text>
-                      </View>
-                    </View>
-                  );
-                })}
-              </View>
-            </View>
-          </View>
-        )}
 
         <TouchableOpacity
           style={styles.shareOpenBtn}
