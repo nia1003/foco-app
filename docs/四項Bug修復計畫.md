@@ -631,23 +631,42 @@ Phase 3E 結果（2026-06-03）：
 - 先把新發現的三個使用者可見 bug 收斂成可診斷、可驗收的 A/B/C 計畫；本階段目前只規劃，不實作。
 - 修復時避免把動畫效能、Focus pause 狀態與 task persistence 混在同一個 patch，除非診斷後確認共用 root cause。
 
-### Phase 5A - 滑動寵物卡順暢度可再優化
+### Phase 5A - 快速滑動寵物卡時的流暢度優化
 
 使用者可見症狀：
 
-- Home / pet selection 相關寵物卡滑動可再更順暢；目前不是嚴重卡住，但體感仍有優化空間。
+- Home / pet selection 相關寵物卡一般左右滑動已算順，但使用者快速連續左右滑時仍會出現卡頓、吸附不穩或短暫掉幀。
+- 問題重點不是功能壞掉，而是 swipe feedback 沒有跟上手勢速度，導致體感不夠流暢。
 
 初步診斷方向：
 
-1. 確認不順暢感主要發生在水平滑動、切換寵物、卡片動畫，或 pet renderer re-render。
-2. 檢查是否有大型圖片、PetRenderer、store selector 或 animation callback 在滑動期間造成多餘 render。
-3. 用手動 smoke 記錄 iOS / Android / Expo Go 的體感差異；必要時再補 React DevTools / console 計數。
+1. 先重現「快速左右滑」場景，分辨卡頓發生在 drag 期間、snap 回正期間、連續 momentum、或選取狀態更新後。
+2. 檢查 Home 大型寵物 carousel 是否在 scroll frame 內觸發多餘 React render，特別是 `PetRenderer`、`pets.find()`、Touchable press state、store selector 與 chat/task 區塊是否被一起重算。
+3. 檢查目前 `Animated.ScrollView` 的 `decelerationRate`、`snapToInterval`、`disableIntervalMomentum`、`scrollEventThrottle` 與 scroll end handler 是否讓快速滑動變成多次補正。
+4. 用手動 smoke 記錄 iOS / Android / Expo Go 的體感差異；必要時再補 React DevTools / console 計數，只量目標 carousel，不做全頁 profiler。
+
+建議實作方向：
+
+1. 優先把滑動體驗改成更明確的 page/snap interaction：快速滑動時一次穩定前進或後退一張，避免 momentum 連續觸發多次 state sync。
+2. 將 active pet / selected index 的 state 更新延後到 `onMomentumScrollEnd` 或明確 snap 完成後；drag 期間只跑 native-driven translate / scale / opacity，避免每一幀更新 React state。
+3. 將卡片資料前處理成 memoized view model，例如 pet level lookup map，避免每個 render 重新對每張卡做 `pets.find()`。
+4. 限制重型 pet renderer 的工作量：至少保留目前只 render focused pet 的策略，並評估是否預先保留左右鄰近一張的 lightweight preview，讓快速切換時不需要等完整 renderer cold start。
+5. 若 `Animated.ScrollView` 仍無法穩定處理快速 swipe，第二順位再改成 `react-native-gesture-handler` + `react-native-reanimated` 的 carousel：用 shared value 驅動位置與 scale，React state 只在 snap 完成後同步。
 
 驗收項目：
 
-- 寵物卡滑動體感更順，不明顯掉幀。
+- 一般滑動與快速連續左右滑都能穩定吸附到正確寵物，不出現明顯卡頓、跳動或半張卡停住。
+- 快速 swipe 時畫面 feedback 先跟手勢走，選取狀態與 detail modal press 行為在 snap 完成後仍正確。
 - 切換寵物後選取狀態正確，且不破壞 Liquid Glass card 視覺。
 - 不引入 raw XP 顯示，也不改變 pet level-up reward 規則。
+
+Phase 5A 結果（2026-06-05）：
+
+- Root cause：Home 大型寵物 carousel 在快速 swipe 時可能同時遇到 slow deceleration、drag-end fallback 過早 settle，以及每張卡 render 時重複掃 `pets.find()` / 掛載大型 `PetRenderer` 的成本。
+- 修正：將 carousel deceleration 改為 `fast`、scroll event throttle 降為 16ms，快速 swipe 時不在 `onScrollEndDrag` 用舊 offset 提前 settle，改等 momentum end；低速拖曳才保留 fallback。
+- Render budget：將 real pet pool 與 pet level lookup memoized，卡片 render 時不再逐張掃 `pets`；大型 `PetRenderer` 只掛載目前 active pet 前後兩張，降低快速左右滑時的 JS / renderer 壓力。
+- 驗證：`npm.cmd run typecheck` 通過。
+- 未修改 `quality_score` / XP 公式，也未新增 raw XP 顯示。
 
 ### Phase 5B - Pause 按下去的時候會需要比較長的時間加載
 
@@ -780,7 +799,7 @@ Manual smoke test 視 bug 範圍選跑：
 | Phase 3D - 測試與回歸驗證 | 完成 | 已擴充 focus personality regression tests；typecheck 與 focused tests 通過，manual smoke 待實機確認 |
 | Phase 3E - 人格類型 UI 優化計畫 | 完成 | 已改為獨立相似度 panel，改善 badge 對比、數據層級與 aggregate signals 說明 |
 | Phase 4 - 鍵盤遮擋輸入區塊 | 已完成實作 | 已補 login / signup / profile / Home task modal / reflection 的 keyboard avoiding 或 scroll 行為；需 iOS / Android manual smoke |
-| Phase 5A - 滑動寵物卡順暢度可再優化 | 計畫完成，未實作 | 待診斷 pet card swipe / renderer / animation re-render，先做 manual smoke 定位不順暢來源 |
+| Phase 5A - 快速滑動寵物卡時的流暢度優化 | 已完成實作 | 已優化 Home carousel 的 fast snap 行為、快速 swipe settle 時機、pet level lookup memoization 與大型 PetRenderer 掛載範圍；typecheck 通過，仍需真機快速左右滑 smoke |
 | Phase 5B - Pause 按下去的時候會需要比較長的時間加載 | 已完成實作 | 已讓 timer state 先即時更新，音效 / BGM / 通知 side effects 延後到下一個 paint frame；focused test 與 typecheck 通過，仍需真機 smoke |
 | Phase 5C - My Task 新增 task 後不會出現在 My Task 中 | 已完成實作 | My Task 新增成功後會寫入 task store，並切到新 task 的 category tab，避免新增成功但被目前 tab filter 隱藏；typecheck 通過，仍需真機 smoke |
 | Phase 6 - 整體回歸測試 | 未開始 | 待補 |

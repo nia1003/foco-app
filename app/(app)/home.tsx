@@ -57,6 +57,8 @@ const PET_CARD_W    = Math.round(SCREEN_W * 0.72);
 const PET_SECTION_H = 440;
 const HERO_SECTION_H = SCREEN_H - PET_SECTION_H; 
 const EMBEDDED_TAB_RESERVED = 180;
+const PET_RENDER_WINDOW = 2;
+const CAROUSEL_FAST_SWIPE_VX = 0.25;
 
 const LIGHT_BG = '#EFE8E0';
 const DARK_BG  = 'rgba(255,255,255,0.98)';
@@ -197,8 +199,18 @@ export default function HomeScreen() {
   const [detailModalVisible, setDetailModalVisible] = useState(false);
   const [selectedPetForModal, setSelectedPetForModal] = useState<{ id: string; level: number } | null>(null);
 
-  const realPets = pets.filter((pet) => !isMockPetId(pet.id));
-  const storePool = realPets.length > 0 ? realPets : mockPets;
+  const realPets = useMemo(() => pets.filter((pet) => !isMockPetId(pet.id)), [pets]);
+  const storePool = useMemo(() => realPets.length > 0 ? realPets : mockPets, [realPets]);
+  const petLevelByStaticId = useMemo(() => {
+    const levelMap = new Map<string, number>();
+    for (const pet of storePool) {
+      const id = pet.id?.toLowerCase();
+      const name = pet.name?.toLowerCase();
+      if (id) levelMap.set(id, pet.level);
+      if (name) levelMap.set(name, pet.level);
+    }
+    return levelMap;
+  }, [storePool]);
 
   const [durationMin, setDurationMin]                 = useState(25);
   const [homeTimerTouched, setHomeTimerTouched]       = useState(false);
@@ -403,7 +415,7 @@ export default function HomeScreen() {
     if (shouldCorrectCenter && Math.abs(xOffset - targetX) > 1) {
       carouselRef.current?.scrollTo({ x: targetX, animated: true });
     }
-  }, [activeCarouselIndex, storePool]);
+  }, [activeCarouselIndex]);
 
   const handleCarouselMomentumEnd = useCallback((e: NativeSyntheticEvent<NativeScrollEvent>) => {
     if (pendingCarouselSettleRef.current) {
@@ -414,12 +426,15 @@ export default function HomeScreen() {
   }, [settleCarouselAtOffset]);
 
   const handleCarouselDragEnd = useCallback((e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const velocityX = Math.abs(e.nativeEvent.velocity?.x ?? 0);
+    if (velocityX >= CAROUSEL_FAST_SWIPE_VX) return;
+
     const xOffset = e.nativeEvent.contentOffset.x;
     if (pendingCarouselSettleRef.current) clearTimeout(pendingCarouselSettleRef.current);
     pendingCarouselSettleRef.current = setTimeout(() => {
       pendingCarouselSettleRef.current = null;
       settleCarouselAtOffset(xOffset, false);
-    }, 120);
+    }, 180);
   }, [settleCarouselAtOffset]);
 
   const handleCarouselMomentumBegin = useCallback(() => {
@@ -498,11 +513,11 @@ export default function HomeScreen() {
                 horizontal
                 showsHorizontalScrollIndicator={false}
                 contentContainerStyle={[styles.petRow, { paddingHorizontal: (SCREEN_W - PET_CARD_W) / 2 }]}
-                decelerationRate={0.985}
+                decelerationRate="fast"
                 snapToInterval={PET_CARD_W}
                 snapToAlignment="center"
                 disableIntervalMomentum
-                scrollEventThrottle={8}
+                scrollEventThrottle={16}
                 onScroll={Animated.event([{ nativeEvent: { contentOffset: { x: scrollX } } }], { useNativeDriver: true })}
                 onScrollEndDrag={handleCarouselDragEnd}
                 onMomentumScrollBegin={handleCarouselMomentumBegin}
@@ -513,14 +528,8 @@ export default function HomeScreen() {
                   const T = PET_CARD_W * 0.20;
                   const scale = scrollX.interpolate({ inputRange:  [c - PET_CARD_W, c - T, c, c + T, c + PET_CARD_W], outputRange: [0.65, 1.0, 1.0, 1.0, 0.65], extrapolate: 'clamp' });
                   const opacity = scrollX.interpolate({ inputRange:  [c - PET_CARD_W, c - T, c, c + T, c + PET_CARD_W], outputRange: [0.40, 1.0, 1.0, 1.0, 0.40], extrapolate: 'clamp' });
-                  const dbPet = pets.find((p) => {
-                    const dbId = p.id?.toLowerCase() || '';
-                    const dbName = p.name?.toLowerCase() || '';
-                    const targetId = def.id.toLowerCase();
-                    const targetName = def.name.toLowerCase();
-                    return dbId === targetId || dbId === targetName || dbName === targetId || dbName === targetName;
-                  });
-                  const petLevel = dbPet?.level ?? 1;
+                  const petLevel = petLevelByStaticId.get(def.id.toLowerCase()) ?? petLevelByStaticId.get(def.name.toLowerCase()) ?? 1;
+                  const shouldRenderPet = isFocused && Math.abs(i - activeCarouselIndex) <= PET_RENDER_WINDOW;
                   
                   return (
                     <Animated.View key={def.id} style={[styles.petCard, { width: PET_CARD_W, transform: [{ scale }], opacity }]}>
@@ -533,7 +542,7 @@ export default function HomeScreen() {
                         }}
                         activeOpacity={0.9}
                       >
-                        {isFocused && <PetRenderer pet={def} size={460} interactive={false} level={petLevel} scaleMultiplier={1.0} />}
+                        {shouldRenderPet && <PetRenderer pet={def} size={460} interactive={false} level={petLevel} scaleMultiplier={1.0} />}
                       </TouchableOpacity>
                     </Animated.View>
                   );
