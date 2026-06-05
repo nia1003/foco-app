@@ -76,6 +76,17 @@ export const CONFIDENCE_LABEL: Record<'low' | 'medium' | 'high', string> = {
   high: '高信心',
 };
 
+// ── Distraction label map (exported for UI use) ──────────────────
+export const DISTRACTION_LABEL: Record<string, string> = {
+  phone:   '手機通知',
+  social:  '社群媒體',
+  noise:   '環境噪音',
+  thought: '突然想到其他事',
+  rest:    '需要休息',
+  people:  '旁人打擾',
+  other:   '其他',
+};
+
 // ── Session Insight Engine ────────────────────────────────────────
 
 export interface SessionInsightInput {
@@ -89,16 +100,6 @@ export interface SessionInsightInput {
   avgQuality: number;
   trend: number;                 // positive = improving
 }
-
-const DISTRACTION_LABEL: Record<string, string> = {
-  phone:   '手機通知',
-  social:  '社群媒體',
-  noise:   '環境噪音',
-  thought: '突然想到其他事',
-  rest:    '需要休息',
-  people:  '旁人打擾',
-  other:   '其他',
-};
 
 function distractionLabel(id: string): string {
   return DISTRACTION_LABEL[id] ?? id;

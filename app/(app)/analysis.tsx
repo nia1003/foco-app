@@ -30,7 +30,7 @@ import { useAppTheme } from '@/hooks/useAppTheme';
 import { useAuthStore } from '@/stores/authStore';
 import { getSessions } from '@/services/focoService';
 import { buildFocusPersonality } from '@/lib/focusPersonality';
-import { buildSessionInsight, FOCUS_PERSONALITY_COPY } from '@/lib/focusPersonalityCopy';
+import { buildSessionInsight, FOCUS_PERSONALITY_COPY, DISTRACTION_LABEL } from '@/lib/focusPersonalityCopy';
 import type { SessionResult, SessionEvent, SessionRecord, FocusType } from '@/types';
 
 const TYPE_ICON: Record<FocusType, string> = {
@@ -91,6 +91,34 @@ function formatDuration(sec: number): string {
   const s = sec % 60;
   if (m === 0) return `${s}s`;
   return s === 0 ? `${m}m` : `${m}m ${s}s`;
+}
+
+// ── 離開紀錄 ──────────────────────────────────
+interface DepartureRecord { timeStr: string; durationSec: number }
+
+function parseDepartures(events: SessionEvent[]): DepartureRecord[] {
+  const records: DepartureRecord[] = [];
+  let leftAt: number | null = null;
+  for (const ev of events) {
+    if (ev.type === 'left_app') {
+      leftAt = ev.at;
+    } else if (ev.type === 'returned' && leftAt !== null) {
+      const d = new Date(leftAt);
+      records.push({
+        timeStr: `${d.getHours().toString().padStart(2,'0')}:${d.getMinutes().toString().padStart(2,'0')}`,
+        durationSec: Math.round((ev.at - leftAt) / 1000),
+      });
+      leftAt = null;
+    }
+  }
+  return records;
+}
+
+function formatShortDur(sec: number): string {
+  if (sec < 60) return `${sec} 秒`;
+  const m = Math.floor(sec / 60);
+  const s = sec % 60;
+  return s === 0 ? `${m} 分` : `${m} 分 ${s} 秒`;
 }
 
 // ── 時間軸 ────────────────────────────────────
@@ -196,10 +224,13 @@ export default function AnalysisScreen() {
   const events       = result.events ?? [];
   const taskTitle    = result.task_title;
 
-  const level       = getLevel(qualityScore);
-  const dateTime    = formatDateTime(startedAt);
-  const segments    = buildSegments(events, startedAt, duration);
-  const hasTimeline = events.length > 0;
+  const level        = getLevel(qualityScore);
+  const dateTime     = formatDateTime(startedAt);
+  const segments     = buildSegments(events, startedAt, duration);
+  const hasTimeline  = events.length > 0;
+  const departures   = parseDepartures(events);
+  const totalLeftSec = departures.reduce((s, d) => s + d.durationSec, 0);
+  const distractionTags = (result.distraction_reasons ?? []) as string[];
 
   const personality = sessionsLoaded && sessions.length >= 1
     ? buildFocusPersonality(sessions)
@@ -331,6 +362,44 @@ export default function AnalysisScreen() {
               <View style={styles.colDivider} />
               <StatCol icon="diamond" value={`${leftApp}`}             label="Left App"  accent={level.accent} />
             </View>
+
+            {/* ── 離開紀錄 + 反思標籤 ──────────── */}
+            {(departures.length > 0 || distractionTags.length > 0) && (
+              <>
+                <View style={styles.hairline} />
+                <View style={styles.departureBlock}>
+
+                  {departures.length > 0 && (
+                    <>
+                      {departures.map((d, i) => (
+                        <View key={i} style={styles.departureRow}>
+                          <View style={[styles.departureDot, { backgroundColor: level.accent }]} />
+                          <Text style={styles.departureTime}>{d.timeStr}</Text>
+                          <Text style={styles.departureDash}>—</Text>
+                          <Text style={styles.departureDur}>{formatShortDur(d.durationSec)}</Text>
+                        </View>
+                      ))}
+                      <Text style={styles.departureSummary}>
+                        共 {departures.length} 次，合計離開 {formatShortDur(totalLeftSec)}
+                      </Text>
+                    </>
+                  )}
+
+                  {distractionTags.length > 0 && (
+                    <View style={styles.distractionRow}>
+                      {distractionTags.map((id) => (
+                        <View key={id} style={[styles.distractionChip, { borderColor: level.accent + '55' }]}>
+                          <Text style={[styles.distractionChipText, { color: level.accent }]}>
+                            {DISTRACTION_LABEL[id] ?? id}
+                          </Text>
+                        </View>
+                      ))}
+                    </View>
+                  )}
+
+                </View>
+              </>
+            )}
 
             <Text style={styles.cardFooter}>foco.app</Text>
           </View>
@@ -539,6 +608,39 @@ const styles = StyleSheet.create({
 
   statsRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 2 },
   colDivider: { width: StyleSheet.hairlineWidth, height: 34, backgroundColor: 'rgba(0,0,0,0.08)' },
+
+  departureBlock: {
+    paddingHorizontal: 20, paddingVertical: 14, gap: 6,
+  },
+  departureRow: {
+    flexDirection: 'row', alignItems: 'center', gap: 8,
+  },
+  departureDot: {
+    width: 6, height: 6, borderRadius: 3, flexShrink: 0,
+  },
+  departureTime: {
+    fontSize: 12, fontWeight: '600', color: 'rgba(0,0,0,0.55)', width: 38,
+  },
+  departureDash: {
+    fontSize: 12, color: 'rgba(0,0,0,0.25)',
+  },
+  departureDur: {
+    fontSize: 12, color: 'rgba(0,0,0,0.55)',
+  },
+  departureSummary: {
+    fontSize: 11, color: 'rgba(0,0,0,0.35)',
+    marginTop: 2, marginLeft: 14,
+  },
+  distractionRow: {
+    flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8,
+  },
+  distractionChip: {
+    paddingHorizontal: 9, paddingVertical: 4,
+    borderRadius: 999, borderWidth: 1,
+  },
+  distractionChipText: {
+    fontSize: 11, fontWeight: '600',
+  },
 
   cardFooter: {
     marginTop: 14,
