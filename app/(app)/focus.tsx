@@ -412,7 +412,7 @@ export default function FocusScreen() {
             activeOpacity={0.85}
           >
             <Text style={[styles.mainBtnText, { color: surfaces.ctaText }]}>
-              {paused ? '▶ Resume' : '⏸ Pause'}
+              {paused ? '▶ Resume' : '⏸︎ Pause'}
             </Text>
           </TouchableOpacity>
 
