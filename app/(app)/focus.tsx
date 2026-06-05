@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { FocusBgmSheet } from '@/components/focus/FocusBgmSheet';
+import { StudyRoomSheet } from '@/components/focus/StudyRoomSheet';
 import { FocoBar } from '@/components/layout/FocoBar';
 import { AppBackground } from '@/components/ui/AppBackground';
 import { WavyTimer } from '@/components/ui/WavyTimer';
@@ -17,6 +18,7 @@ import { useAppTheme } from '@/hooks/useAppTheme';
 import { PETS } from '@/constants/pets';
 import { PetRenderer } from '@/components/pets/PetRenderer';
 import { useTimer } from '@/hooks/useTimer';
+import { useStudyRoomPresence } from '@/hooks/useStudyRoomPresence';
 import { useAuthStore } from '@/stores/authStore';
 import { usePetStore } from '@/stores/petStore';
 import { useSound } from '@/components/SoundProvider';
@@ -45,7 +47,7 @@ export default function FocusScreen() {
     staticPetId?: string;
   }>();
   
-  const { userId } = useAuthStore();
+  const { userId, userName, userEmail } = useAuthStore();
   const { activePet: storePet, pets: allPets } = usePetStore();
   
   const resolvedPetId =
@@ -69,6 +71,7 @@ export default function FocusScreen() {
 
   const [showQuitModal, setShowQuitModal] = React.useState(false);
   const [showBgmSheet, setShowBgmSheet] = React.useState(false);
+  const [showStudyRoomSheet, setShowStudyRoomSheet] = React.useState(false);
   const [submitting, setSubmitting] = React.useState(false);
   const [bgmActive, setBgmActive] = React.useState(false);
   const [sessionBgmTrack, setSessionBgmTrack] = React.useState<BgmTrackPreference | null>(null);
@@ -102,6 +105,17 @@ export default function FocusScreen() {
   pausedRef.current = paused;
 
   const elapsedProgress = 1 - progress;
+
+  const studyRoom = useStudyRoomPresence({
+    userId,
+    userName,
+    userEmail,
+    taskTitle: taskTitle ?? null,
+    petName: resolvedPetRecord?.name ?? activePetDef.name,
+    petLevel: resolvedPetRecord?.level ?? 1,
+    paused,
+    enabled: phase === 'timer' && !!userId,
+  });
 
   const runAfterNextPaint = useCallback((effect: () => void) => {
     if (typeof requestAnimationFrame === 'function') {
@@ -285,33 +299,64 @@ export default function FocusScreen() {
         <View style={styles.header}>
           <View style={styles.headerTopRow}>
             <View style={styles.headerSpacer} />
-            <TouchableOpacity
-              style={[
-                styles.bgmBtn,
-                {
-                  borderColor: surfaces.dividerStrong,
-                  backgroundColor: bgmActive
-                    ? surfaces.ctaBg
-                    : 'rgba(255,255,255,0.5)',
-                },
-              ]}
-              onPress={() => {
-                play('tap');
-                setShowBgmSheet(true);
-              }}
-              disabled={submitting}
-              activeOpacity={0.85}
-              accessibilityLabel="環境音"
-            >
-              <Text
+            <View style={styles.headerActions}>
+              <TouchableOpacity
                 style={[
-                  styles.bgmBtnIcon,
-                  { color: bgmActive ? surfaces.ctaText : colors.inkSoft },
+                  styles.headerIconBtn,
+                  {
+                    borderColor: surfaces.dividerStrong,
+                    backgroundColor: studyRoom.isLive
+                      ? surfaces.ctaBg
+                      : 'rgba(255,255,255,0.5)',
+                  },
                 ]}
+                onPress={() => {
+                  play('tap');
+                  setShowStudyRoomSheet(true);
+                }}
+                disabled={submitting}
+                activeOpacity={0.85}
+                accessibilityLabel="自習室"
               >
-                ♪
-              </Text>
-            </TouchableOpacity>
+                <Text
+                  style={[
+                    styles.headerIconBtnText,
+                    {
+                      color: studyRoom.isLive ? surfaces.ctaText : colors.inkSoft,
+                    },
+                  ]}
+                >
+                  👥
+                </Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[
+                  styles.headerIconBtn,
+                  {
+                    borderColor: surfaces.dividerStrong,
+                    backgroundColor: bgmActive
+                      ? surfaces.ctaBg
+                      : 'rgba(255,255,255,0.5)',
+                  },
+                ]}
+                onPress={() => {
+                  play('tap');
+                  setShowBgmSheet(true);
+                }}
+                disabled={submitting}
+                activeOpacity={0.85}
+                accessibilityLabel="環境音"
+              >
+                <Text
+                  style={[
+                    styles.headerIconBtnText,
+                    { color: bgmActive ? surfaces.ctaText : colors.inkSoft },
+                  ]}
+                >
+                  ♪
+                </Text>
+              </TouchableOpacity>
+            </View>
           </View>
           <Text style={[styles.headerTitle, { color: colors.inkSoft }]}>
             Flow State · {durationMin}m
@@ -431,6 +476,14 @@ export default function FocusScreen() {
         </View>
       </Modal>
 
+      <StudyRoomSheet
+        visible={showStudyRoomSheet}
+        onClose={() => setShowStudyRoomSheet(false)}
+        members={studyRoom.members}
+        status={studyRoom.status}
+        requiresLogin={!userId}
+      />
+
       <FocusBgmSheet
         visible={showBgmSheet}
         track={sessionBgmTrack ?? bgmTrackPref}
@@ -465,7 +518,8 @@ const styles = StyleSheet.create({
     minHeight: 36,
   },
   headerSpacer: { flex: 1 },
-  bgmBtn: {
+  headerActions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  headerIconBtn: {
     width: 40,
     height: 40,
     borderRadius: 20,
@@ -473,7 +527,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  bgmBtnIcon: { fontSize: 18, fontWeight: '600', marginTop: -1 },
+  headerIconBtnText: { fontSize: 17, fontWeight: '600' },
   headerTitle: { fontSize: 15, fontWeight: '600' },
   taskName: {
     fontFamily: 'Fraunces_500Medium',

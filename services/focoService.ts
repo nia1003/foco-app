@@ -8,6 +8,11 @@ import {
   type FocusTrackingReadModel,
   type FocusTrackingSessionInput,
 } from '@/lib/focusTrackingReadModel';
+import {
+  resolveDisplayName,
+  shouldSyncDbName,
+  isPlaceholderName,
+} from '@/lib/displayName';
 import type { SessionPayload, SessionResult, FocoPet, Task, SessionRecord, DayData, SessionSummary, TaskCategory, LeaderboardEntry, LeaderboardPeriod, LeaderboardSettings } from '@/types';
 
 // ── 等級門檻（index = level - 1）────────────────
@@ -543,10 +548,9 @@ export async function getFocusLeaderboard(
       return {
         rank: Number(row.rank),
         user_id: row.user_id,
-        display_name:
-          row.is_anonymous
-            ? `使用者 No.${Number(row.rank)}`
-            : (row.display_name?.trim() || 'User'),
+        display_name: row.is_anonymous
+          ? 'User'
+          : (row.display_name?.trim() || 'User'),
         focus_seconds: focusSeconds,
         focus_minutes: Number(row.focus_minutes ?? Math.floor(focusSeconds / 60)),
         session_count: Number(row.session_count ?? 0),
@@ -556,20 +560,68 @@ export async function getFocusLeaderboard(
   );
 }
 
-export async function getLeaderboardSettings(
+export interface UserSocialProfile {
+  displayName: string;
+  anonymous: boolean;
+}
+
+/** Keep public.users.name in sync with auth metadata / email for leaderboard & study room. */
+export async function ensureUserDisplayNameSynced(
   userId: string,
-): Promise<LeaderboardSettings> {
+  email: string | null | undefined,
+  authName: string | null | undefined,
+): Promise<string> {
   const { data, error } = await supabase
     .from('users')
-    .select('leaderboard_anonymous')
+    .select('name, email')
     .eq('id', userId)
     .maybeSingle();
 
   if (error) throw error;
 
+  const resolved = resolveDisplayName({
+    dbName: data?.name,
+    authName,
+    email: email ?? data?.email,
+  });
+
+  if (shouldSyncDbName(data?.name) && !isPlaceholderName(resolved)) {
+    await supabase.from('users').update({ name: resolved }).eq('id', userId);
+  }
+
+  return resolved;
+}
+
+export async function getUserSocialProfile(
+  userId: string,
+  authName?: string | null,
+  email?: string | null,
+): Promise<UserSocialProfile> {
+  const { data, error } = await supabase
+    .from('users')
+    .select('name, email, leaderboard_anonymous')
+    .eq('id', userId)
+    .maybeSingle();
+
+  if (error) throw error;
+
+  const displayName = await ensureUserDisplayNameSynced(
+    userId,
+    email ?? data?.email,
+    authName ?? null,
+  );
+
   return {
+    displayName,
     anonymous: data?.leaderboard_anonymous ?? false,
   };
+}
+
+export async function getLeaderboardSettings(
+  userId: string,
+): Promise<LeaderboardSettings> {
+  const profile = await getUserSocialProfile(userId);
+  return { anonymous: profile.anonymous };
 }
 
 export async function updateLeaderboardSettings(
