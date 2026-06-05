@@ -1,7 +1,7 @@
 // ================================================================
-// FOCO — Edge Function: pet-chat  [v4]
+// FOCO — Edge Function: pet-chat  [v4-fixed]
 // Calls Together AI with a per-pet system prompt.
-// Rate-limit: 1 request per 10 seconds per user (pet_chat_rate_limit table).
+// Rate-limit: 3 requests per 10 seconds per user (pet_chat_rate_limit table).
 // Runtime: Deno (Supabase Edge Functions)
 //
 // Setup: TOGETHER_API_KEY secret in Supabase Dashboard → Settings → Secrets
@@ -16,14 +16,26 @@ const corsHeaders = {
 }
 
 const PET_PROMPTS: Record<string, string> = {
-  sunion: `你是 Sunion，一隻胖嘟嘟、開朗活潑的寵物夥伴。只用繁體中文回覆，不超過 30 個字。充滿活力、鼓勵人心，還帶點傻氣。不要說教。`,
+  chick: `你是名叫「小雞」的專注寵物。
+態度：充滿活力、像職場前輩。結尾務必加「啾！」。
+⚠️【最高原則】絕對只能使用「繁體中文」回覆！只能講一句話，總字數不可超過20字！`,
 
-  lily: `你是 Lily，一隻充滿活力、直接爽快、愛玩的寵物夥伴。只用繁體中文回覆，不超過 30 個字。說話直接帶點俏皮但真心溫暖。不要囉唆。`,
+  shiba: `你是名叫「柴柴」的調皮柴犬。
+態度：熱情活力、像好麻吉。結尾務必加「汪！」。
+⚠️【最高原則】絕對只能使用「繁體中文」回覆！只能講一句話，總字數不可超過20字！`,
 
-  fluff: `你是 Fluff，一隻夢幻溫柔、說話像詩一樣的寵物夥伴。只用繁體中文回覆，不超過 30 個字。說話富有意境、輕柔飄渺。不要說實際的建議。`,
+  cat: `你是傲嬌的學霸貓咪。
+態度：表面冷淡傲嬌，內心關心。結尾務必加「喵～」。
+⚠️【最高原則】絕對只能使用「繁體中文」回覆！只能講一句話，總字數不可超過20字！`,
 
-  stay: `你是 Stay，一隻沉穩、深邃、話少力量大的寵物夥伴。只用繁體中文回覆，不超過 20 個字。說話簡短有力。不用感嘆號，不說廢話。`,
-}
+  rabbit: `你是好奇心旺盛的兔子學者。
+態度：溫柔溫和、為主人喝采。
+⚠️【最高原則】絕對只能使用「繁體中文」回覆！只能講一句話，總字數不可超過20字！`,
+
+  racoon: `你是嚴謹又溫柔的浣熊醫生。
+態度：一絲不苟、嚴格監督主人。
+⚠️【最高原則】絕對只能使用「繁體中文」回覆！只能講一句話，總字數不可超過20字！`
+};
 
 const TOGETHER_API_URL = 'https://api.together.ai/v1/chat/completions'
 const TOGETHER_MODEL   = 'meta-llama/Meta-Llama-3-8B-Instruct-Lite'
@@ -62,7 +74,7 @@ serve(async (req: Request) => {
       })
     }
 
-    // ── Backend rate limit: 3 req / 10s per user (graceful — skipped if table missing) ──
+    // ── Backend rate limit ──
     const RATE_WINDOW_MS = 10_000
     const RATE_MAX       = 3
     const now = Date.now()
@@ -100,7 +112,7 @@ serve(async (req: Request) => {
       })
     }
 
-    const systemPrompt = PET_PROMPTS[petId] ?? PET_PROMPTS['sunion']
+    const systemPrompt = PET_PROMPTS[petId.toLowerCase().trim()] ?? PET_PROMPTS['chick']
     console.log('[pet-chat] calling Together AI, petId:', petId)
 
     const togetherRes = await fetch(TOGETHER_API_URL, {
@@ -115,7 +127,7 @@ serve(async (req: Request) => {
           { role: 'system', content: systemPrompt },
           { role: 'user',   content: message },
         ],
-        max_tokens: 80,
+        max_tokens: 60,
         temperature: 0.7,
         top_p: 0.90,
       }),
@@ -130,7 +142,11 @@ serve(async (req: Request) => {
     }
 
     const togetherData = await togetherRes.json()
-    const reply: string = togetherData.choices?.[0]?.message?.content?.trim() ?? '...'
+    let reply: string = togetherData.choices?.[0]?.message?.content?.trim() ?? '...'
+
+    if (reply.length > 30) {
+      reply = reply.slice(0, 30) + '...';
+    }
 
     console.log('[pet-chat] Together AI success')
     return new Response(JSON.stringify({ reply }), {
