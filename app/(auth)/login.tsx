@@ -26,6 +26,7 @@ import { useThemedStyles } from '@/hooks/useThemedStyles';
 import { createAuthFormStyles } from '@/styles/authForm.styles';
 import { authService } from '@/services/authService';
 import { useApiCall } from '@/hooks/useApiCall';
+import { Feather } from '@expo/vector-icons';
 
 export default function LoginScreen() {
   const { screenBg, colors } = useAppTheme();
@@ -100,7 +101,7 @@ export default function LoginScreen() {
                   secureTextEntry={!showPw}
                 />
                 <TouchableOpacity onPress={() => { play('tap'); setShowPw((v) => !v); }} style={styles.eyeBtn}>
-                  <Text style={styles.eyeIcon}>{showPw ? '🙈' : '👁️'}</Text>
+                  <Feather name={showPw ? 'eye' : 'eye-off'} size={20} color="#888" />
                 </TouchableOpacity>
               </View>
               <View style={styles.underline} />
