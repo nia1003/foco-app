@@ -1033,9 +1033,6 @@ export default function StatsScreen() {
         showsVerticalScrollIndicator={false}
       >
         <Text style={styles.title}>Stats</Text>
-        {dashboardTab === 'history' && (
-          <Text style={styles.sub}>{historyPeriodLabel}</Text>
-        )}
 
         {/* ── Summary row ────────────────────────────── */}
         <View style={styles.summaryRow}>
