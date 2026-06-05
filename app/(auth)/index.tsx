@@ -6,6 +6,7 @@ import { Alert, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSound } from '@/components/SoundProvider';
 import { AppBackground } from '@/components/ui/AppBackground';
+import { DotBackground } from '@/components/ui/DotBackground';
 import { AppleIcon, GoogleIcon } from '@/components/ui/BrandIcons';
 import { FrostCard } from '@/components/ui/FrostCard';
 import { useAppTheme } from '@/hooks/useAppTheme';
@@ -24,6 +25,7 @@ export default function WelcomeScreen() {
   return (
     <View style={[welcomeStyles.root, { backgroundColor: screenBg }]}>
       <AppBackground />
+      <DotBackground />
 
       <View style={localStyles.content}>
         {/* Hero wordmark */}
