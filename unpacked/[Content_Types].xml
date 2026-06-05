@@ -72,8 +72,6 @@
   <Override PartName="/ppt/notesSlides/notesSlide16.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.notesSlide+xml"/>
   <Override PartName="/ppt/notesSlides/notesSlide17.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.notesSlide+xml"/>
   <Override PartName="/ppt/notesSlides/notesSlide18.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.notesSlide+xml"/>
-   
   <Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/>
-   
   <Override PartName="/docProps/app.xml" ContentType="application/vnd.openxmlformats-officedocument.extended-properties+xml"/>
 </Types>

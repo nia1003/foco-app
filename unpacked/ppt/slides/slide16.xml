@@ -174,14 +174,10 @@
             <a:prstDash val="solid"/>
           </a:ln>
           <a:effectLst>
-             
             <a:outerShdw sx="100000" sy="100000" kx="0" ky="0" algn="bl" rotWithShape="0" blurRad="88900" dist="25400" dir="8400000">
-               
               <a:srgbClr val="B8A8D8">
-                 
                 <a:alpha val="14000"/>
               </a:srgbClr>
-               
             </a:outerShdw>
           </a:effectLst>
         </p:spPr>
@@ -219,7 +215,7 @@
                 <a:ea typeface="Georgia" pitchFamily="34" charset="-122"/>
                 <a:cs typeface="Georgia" pitchFamily="34" charset="-120"/>
               </a:rPr>
-              <a:t>3.2 億</a:t>
+              <a:t>$32.5B</a:t>
             </a:r>
             <a:endParaRPr lang="en-US" sz="3600" dirty="0"/>
           </a:p>
@@ -258,7 +254,7 @@
                 <a:ea typeface="Calibri" pitchFamily="34" charset="-122"/>
                 <a:cs typeface="Calibri" pitchFamily="34" charset="-120"/>
               </a:rPr>
-              <a:t>全球正念 App 市場</a:t>
+              <a:t>全球生產力 App 市場</a:t>
             </a:r>
             <a:endParaRPr lang="en-US" sz="1100" dirty="0"/>
           </a:p>
@@ -297,7 +293,7 @@
                 <a:ea typeface="Calibri" pitchFamily="34" charset="-122"/>
                 <a:cs typeface="Calibri" pitchFamily="34" charset="-120"/>
               </a:rPr>
-              <a:t>2025 年市值（USD）</a:t>
+              <a:t>2024 年全球收入（USD）</a:t>
             </a:r>
             <a:endParaRPr lang="en-US" sz="950" dirty="0"/>
           </a:p>
@@ -327,14 +323,10 @@
             <a:prstDash val="solid"/>
           </a:ln>
           <a:effectLst>
-             
             <a:outerShdw sx="100000" sy="100000" kx="0" ky="0" algn="bl" rotWithShape="0" blurRad="88900" dist="25400" dir="8400000">
-               
               <a:srgbClr val="B8A8D8">
-                 
                 <a:alpha val="14000"/>
               </a:srgbClr>
-               
             </a:outerShdw>
           </a:effectLst>
         </p:spPr>
@@ -372,7 +364,7 @@
                 <a:ea typeface="Georgia" pitchFamily="34" charset="-122"/>
                 <a:cs typeface="Georgia" pitchFamily="34" charset="-120"/>
               </a:rPr>
-              <a:t>38%</a:t>
+              <a:t>17.3%</a:t>
             </a:r>
             <a:endParaRPr lang="en-US" sz="3600" dirty="0"/>
           </a:p>
@@ -450,7 +442,7 @@
                 <a:ea typeface="Calibri" pitchFamily="34" charset="-122"/>
                 <a:cs typeface="Calibri" pitchFamily="34" charset="-120"/>
               </a:rPr>
-              <a:t>Productivity App CAGR</a:t>
+              <a:t>年增長率（2024, Business of Apps）</a:t>
             </a:r>
             <a:endParaRPr lang="en-US" sz="950" dirty="0"/>
           </a:p>
@@ -480,14 +472,10 @@
             <a:prstDash val="solid"/>
           </a:ln>
           <a:effectLst>
-             
             <a:outerShdw sx="100000" sy="100000" kx="0" ky="0" algn="bl" rotWithShape="0" blurRad="88900" dist="25400" dir="8400000">
-               
               <a:srgbClr val="B8A8D8">
-                 
                 <a:alpha val="14000"/>
               </a:srgbClr>
-               
             </a:outerShdw>
           </a:effectLst>
         </p:spPr>
@@ -633,14 +621,10 @@
             <a:prstDash val="solid"/>
           </a:ln>
           <a:effectLst>
-             
             <a:outerShdw sx="100000" sy="100000" kx="0" ky="0" algn="bl" rotWithShape="0" blurRad="88900" dist="25400" dir="8400000">
-               
               <a:srgbClr val="B8A8D8">
-                 
                 <a:alpha val="14000"/>
               </a:srgbClr>
-               
             </a:outerShdw>
           </a:effectLst>
         </p:spPr>
@@ -767,7 +751,7 @@
                 <a:ea typeface="Calibri" pitchFamily="34" charset="-122"/>
                 <a:cs typeface="Calibri" pitchFamily="34" charset="-120"/>
               </a:rPr>
-              <a:t>寵物情感連結 → 提高 Day-7 留存率</a:t>
+              <a:t>寵物降低起步摩擦 → 讓你願意開始（Fogg Prompt）</a:t>
             </a:r>
             <a:endParaRPr lang="en-US" sz="1050" dirty="0"/>
           </a:p>
@@ -831,7 +815,7 @@
                 <a:ea typeface="Calibri" pitchFamily="34" charset="-122"/>
                 <a:cs typeface="Calibri" pitchFamily="34" charset="-120"/>
               </a:rPr>
-              <a:t>微反思 + AI 洞察 → 行為改變科學</a:t>
+              <a:t>唯一把分心原因結構化量化 → 市場空白，無直接競品</a:t>
             </a:r>
             <a:endParaRPr lang="en-US" sz="1050" dirty="0"/>
           </a:p>
@@ -895,7 +879,7 @@
                 <a:ea typeface="Calibri" pitchFamily="34" charset="-122"/>
                 <a:cs typeface="Calibri" pitchFamily="34" charset="-120"/>
               </a:rPr>
-              <a:t>DISC 行為分析 → 少見的自我認識功能</a:t>
+              <a:t>反思資料資產 → 未來 LLM 週回顧 / 個人化建議燃料</a:t>
             </a:r>
             <a:endParaRPr lang="en-US" sz="1050" dirty="0"/>
           </a:p>
@@ -989,14 +973,10 @@
             <a:prstDash val="solid"/>
           </a:ln>
           <a:effectLst>
-             
             <a:outerShdw sx="100000" sy="100000" kx="0" ky="0" algn="bl" rotWithShape="0" blurRad="88900" dist="25400" dir="8400000">
-               
               <a:srgbClr val="B8A8D8">
-                 
                 <a:alpha val="14000"/>
               </a:srgbClr>
-               
             </a:outerShdw>
           </a:effectLst>
         </p:spPr>
@@ -1265,7 +1245,7 @@
                 <a:ea typeface="Calibri" pitchFamily="34" charset="-122"/>
                 <a:cs typeface="Calibri" pitchFamily="34" charset="-120"/>
               </a:rPr>
-              <a:t>Free trial 14 天 + AI 功能牆</a:t>
+              <a:t>免費轉付費中位數 2.1%（RevenueCat 2026）；以量化洞察為付費鉤</a:t>
             </a:r>
             <a:endParaRPr lang="en-US" sz="1000" dirty="0"/>
           </a:p>
@@ -1368,7 +1348,7 @@
                 <a:ea typeface="Calibri" pitchFamily="34" charset="-122"/>
                 <a:cs typeface="Calibri" pitchFamily="34" charset="-120"/>
               </a:rPr>
-              <a:t>台灣本地化 + 中文 AI 洞察</a:t>
+              <a:t>台灣本地化 + 高校社群擴散 + 中文 AI 洞察</a:t>
             </a:r>
             <a:endParaRPr lang="en-US" sz="1000" dirty="0"/>
           </a:p>

@@ -174,14 +174,10 @@
             <a:prstDash val="solid"/>
           </a:ln>
           <a:effectLst>
-             
             <a:outerShdw sx="100000" sy="100000" kx="0" ky="0" algn="bl" rotWithShape="0" blurRad="88900" dist="25400" dir="8400000">
-               
               <a:srgbClr val="B8A8D8">
-                 
                 <a:alpha val="14000"/>
               </a:srgbClr>
-               
             </a:outerShdw>
           </a:effectLst>
         </p:spPr>
@@ -327,14 +323,10 @@
             <a:prstDash val="solid"/>
           </a:ln>
           <a:effectLst>
-             
             <a:outerShdw sx="100000" sy="100000" kx="0" ky="0" algn="bl" rotWithShape="0" blurRad="88900" dist="25400" dir="8400000">
-               
               <a:srgbClr val="B8A8D8">
-                 
                 <a:alpha val="14000"/>
               </a:srgbClr>
-               
             </a:outerShdw>
           </a:effectLst>
         </p:spPr>
@@ -480,14 +472,10 @@
             <a:prstDash val="solid"/>
           </a:ln>
           <a:effectLst>
-             
             <a:outerShdw sx="100000" sy="100000" kx="0" ky="0" algn="bl" rotWithShape="0" blurRad="88900" dist="25400" dir="8400000">
-               
               <a:srgbClr val="B8A8D8">
-                 
                 <a:alpha val="14000"/>
               </a:srgbClr>
-               
             </a:outerShdw>
           </a:effectLst>
         </p:spPr>
@@ -615,7 +603,6 @@
           <p:cNvGraphicFramePr>
             <a:graphicFrameLocks noGrp="1"/>
           </p:cNvGraphicFramePr>
-            
           <p:nvPr>
             <p:extLst>
               <p:ext uri="{D42A27DB-BD31-4B8C-83A1-F6EECF244321}">
@@ -704,9 +691,7 @@
                     <a:solidFill>
                       <a:srgbClr val="7C4DCC"/>
                     </a:solidFill>
-                      
                   </a:tcPr>
-                   
                 </a:tc>
                 <a:tc>
                   <a:txBody>
@@ -774,9 +759,7 @@
                     <a:solidFill>
                       <a:srgbClr val="7C4DCC"/>
                     </a:solidFill>
-                      
                   </a:tcPr>
-                   
                 </a:tc>
                 <a:tc>
                   <a:txBody>
@@ -844,9 +827,7 @@
                     <a:solidFill>
                       <a:srgbClr val="7C4DCC"/>
                     </a:solidFill>
-                      
                   </a:tcPr>
-                   
                 </a:tc>
               </a:tr>
               <a:tr h="438912">
@@ -916,9 +897,7 @@
                     <a:solidFill>
                       <a:srgbClr val="FEE2E2"/>
                     </a:solidFill>
-                      
                   </a:tcPr>
-                   
                 </a:tc>
                 <a:tc>
                   <a:txBody>
@@ -986,9 +965,7 @@
                     <a:solidFill>
                       <a:srgbClr val="FFFFFF"/>
                     </a:solidFill>
-                      
                   </a:tcPr>
-                   
                 </a:tc>
                 <a:tc>
                   <a:txBody>
@@ -1056,9 +1033,7 @@
                     <a:solidFill>
                       <a:srgbClr val="FFFFFF"/>
                     </a:solidFill>
-                      
                   </a:tcPr>
-                   
                 </a:tc>
               </a:tr>
               <a:tr h="438912">
@@ -1128,9 +1103,7 @@
                     <a:solidFill>
                       <a:srgbClr val="FEE2E2"/>
                     </a:solidFill>
-                      
                   </a:tcPr>
-                   
                 </a:tc>
                 <a:tc>
                   <a:txBody>
@@ -1198,9 +1171,7 @@
                     <a:solidFill>
                       <a:srgbClr val="FFFFFF"/>
                     </a:solidFill>
-                      
                   </a:tcPr>
-                   
                 </a:tc>
                 <a:tc>
                   <a:txBody>
@@ -1268,9 +1239,7 @@
                     <a:solidFill>
                       <a:srgbClr val="FFFFFF"/>
                     </a:solidFill>
-                      
                   </a:tcPr>
-                   
                 </a:tc>
               </a:tr>
               <a:tr h="438912">
@@ -1340,9 +1309,7 @@
                     <a:solidFill>
                       <a:srgbClr val="FEF3C7"/>
                     </a:solidFill>
-                      
                   </a:tcPr>
-                   
                 </a:tc>
                 <a:tc>
                   <a:txBody>
@@ -1410,9 +1377,7 @@
                     <a:solidFill>
                       <a:srgbClr val="FFFFFF"/>
                     </a:solidFill>
-                      
                   </a:tcPr>
-                   
                 </a:tc>
                 <a:tc>
                   <a:txBody>
@@ -1480,9 +1445,7 @@
                     <a:solidFill>
                       <a:srgbClr val="FFFFFF"/>
                     </a:solidFill>
-                      
                   </a:tcPr>
-                   
                 </a:tc>
               </a:tr>
               <a:tr h="438912">
@@ -1552,9 +1515,7 @@
                     <a:solidFill>
                       <a:srgbClr val="FEF3C7"/>
                     </a:solidFill>
-                      
                   </a:tcPr>
-                   
                 </a:tc>
                 <a:tc>
                   <a:txBody>
@@ -1622,9 +1583,7 @@
                     <a:solidFill>
                       <a:srgbClr val="FFFFFF"/>
                     </a:solidFill>
-                      
                   </a:tcPr>
-                   
                 </a:tc>
                 <a:tc>
                   <a:txBody>
@@ -1692,9 +1651,7 @@
                     <a:solidFill>
                       <a:srgbClr val="FFFFFF"/>
                     </a:solidFill>
-                      
                   </a:tcPr>
-                   
                 </a:tc>
               </a:tr>
               <a:tr h="438912">
@@ -1764,9 +1721,7 @@
                     <a:solidFill>
                       <a:srgbClr val="FEF3C7"/>
                     </a:solidFill>
-                      
                   </a:tcPr>
-                   
                 </a:tc>
                 <a:tc>
                   <a:txBody>
@@ -1834,9 +1789,7 @@
                     <a:solidFill>
                       <a:srgbClr val="FFFFFF"/>
                     </a:solidFill>
-                      
                   </a:tcPr>
-                   
                 </a:tc>
                 <a:tc>
                   <a:txBody>
@@ -1904,16 +1857,11 @@
                     <a:solidFill>
                       <a:srgbClr val="FFFFFF"/>
                     </a:solidFill>
-                      
                   </a:tcPr>
-                   
                 </a:tc>
               </a:tr>
-                    
             </a:tbl>
-                
           </a:graphicData>
-            
         </a:graphic>
       </p:graphicFrame>
     </p:spTree>

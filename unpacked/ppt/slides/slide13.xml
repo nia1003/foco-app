@@ -238,14 +238,10 @@
             <a:prstDash val="solid"/>
           </a:ln>
           <a:effectLst>
-             
             <a:outerShdw sx="100000" sy="100000" kx="0" ky="0" algn="bl" rotWithShape="0" blurRad="88900" dist="25400" dir="8400000">
-               
               <a:srgbClr val="B8A8D8">
-                 
                 <a:alpha val="14000"/>
               </a:srgbClr>
-               
             </a:outerShdw>
           </a:effectLst>
         </p:spPr>
@@ -416,14 +412,10 @@
             <a:prstDash val="solid"/>
           </a:ln>
           <a:effectLst>
-             
             <a:outerShdw sx="100000" sy="100000" kx="0" ky="0" algn="bl" rotWithShape="0" blurRad="88900" dist="25400" dir="8400000">
-               
               <a:srgbClr val="B8A8D8">
-                 
                 <a:alpha val="14000"/>
               </a:srgbClr>
-               
             </a:outerShdw>
           </a:effectLst>
         </p:spPr>
@@ -619,14 +611,10 @@
             <a:prstDash val="solid"/>
           </a:ln>
           <a:effectLst>
-             
             <a:outerShdw sx="100000" sy="100000" kx="0" ky="0" algn="bl" rotWithShape="0" blurRad="88900" dist="25400" dir="8400000">
-               
               <a:srgbClr val="B8A8D8">
-                 
                 <a:alpha val="14000"/>
               </a:srgbClr>
-               
             </a:outerShdw>
           </a:effectLst>
         </p:spPr>
@@ -797,14 +785,10 @@
             <a:prstDash val="solid"/>
           </a:ln>
           <a:effectLst>
-             
             <a:outerShdw sx="100000" sy="100000" kx="0" ky="0" algn="bl" rotWithShape="0" blurRad="88900" dist="25400" dir="8400000">
-               
               <a:srgbClr val="B8A8D8">
-                 
                 <a:alpha val="14000"/>
               </a:srgbClr>
-               
             </a:outerShdw>
           </a:effectLst>
         </p:spPr>
@@ -1000,14 +984,10 @@
             <a:prstDash val="solid"/>
           </a:ln>
           <a:effectLst>
-             
             <a:outerShdw sx="100000" sy="100000" kx="0" ky="0" algn="bl" rotWithShape="0" blurRad="88900" dist="25400" dir="8400000">
-               
               <a:srgbClr val="B8A8D8">
-                 
                 <a:alpha val="14000"/>
               </a:srgbClr>
-               
             </a:outerShdw>
           </a:effectLst>
         </p:spPr>
@@ -1178,14 +1158,10 @@
             <a:prstDash val="solid"/>
           </a:ln>
           <a:effectLst>
-             
             <a:outerShdw sx="100000" sy="100000" kx="0" ky="0" algn="bl" rotWithShape="0" blurRad="88900" dist="25400" dir="8400000">
-               
               <a:srgbClr val="B8A8D8">
-                 
                 <a:alpha val="14000"/>
               </a:srgbClr>
-               
             </a:outerShdw>
           </a:effectLst>
         </p:spPr>

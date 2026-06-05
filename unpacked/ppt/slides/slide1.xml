@@ -133,14 +133,10 @@
             <a:prstDash val="solid"/>
           </a:ln>
           <a:effectLst>
-             
             <a:outerShdw sx="100000" sy="100000" kx="0" ky="0" algn="bl" rotWithShape="0" blurRad="177800" dist="38100" dir="8400000">
-               
               <a:srgbClr val="B8A8D8">
-                 
                 <a:alpha val="18000"/>
               </a:srgbClr>
-               
             </a:outerShdw>
           </a:effectLst>
         </p:spPr>

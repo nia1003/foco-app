@@ -149,14 +149,10 @@
             <a:prstDash val="solid"/>
           </a:ln>
           <a:effectLst>
-             
             <a:outerShdw sx="100000" sy="100000" kx="0" ky="0" algn="bl" rotWithShape="0" blurRad="88900" dist="25400" dir="8400000">
-               
               <a:srgbClr val="B8A8D8">
-                 
                 <a:alpha val="14000"/>
               </a:srgbClr>
-               
             </a:outerShdw>
           </a:effectLst>
         </p:spPr>
@@ -251,34 +247,24 @@
         </p:txBody>
       </p:sp>
       <p:pic>
-          
         <p:nvPicPr>
-          <p:cNvPr id="9" name="Image 0" descr="preencoded.png">    </p:cNvPr>
-              
+          <p:cNvPr id="9" name="Image 0" descr="preencoded.png"/>
           <p:cNvPicPr>
             <a:picLocks noChangeAspect="1"/>
           </p:cNvPicPr>
-              
           <p:nvPr/>
-            
         </p:nvPicPr>
         <p:blipFill>
           <a:blip r:embed="rId1"/>
-            
           <a:stretch>
             <a:fillRect/>
           </a:stretch>
         </p:blipFill>
         <p:spPr>
-           
           <a:xfrm>
-              
             <a:off x="1193292" y="1444752"/>
-              
             <a:ext cx="329184" cy="329184"/>
-             
           </a:xfrm>
-           
           <a:prstGeom prst="rect">
             <a:avLst/>
           </a:prstGeom>
@@ -386,14 +372,10 @@
             <a:prstDash val="solid"/>
           </a:ln>
           <a:effectLst>
-             
             <a:outerShdw sx="100000" sy="100000" kx="0" ky="0" algn="bl" rotWithShape="0" blurRad="88900" dist="25400" dir="8400000">
-               
               <a:srgbClr val="B8A8D8">
-                 
                 <a:alpha val="14000"/>
               </a:srgbClr>
-               
             </a:outerShdw>
           </a:effectLst>
         </p:spPr>
@@ -488,34 +470,24 @@
         </p:txBody>
       </p:sp>
       <p:pic>
-          
         <p:nvPicPr>
-          <p:cNvPr id="16" name="Image 1" descr="preencoded.png">    </p:cNvPr>
-              
+          <p:cNvPr id="16" name="Image 1" descr="preencoded.png"/>
           <p:cNvPicPr>
             <a:picLocks noChangeAspect="1"/>
           </p:cNvPicPr>
-              
           <p:nvPr/>
-            
         </p:nvPicPr>
         <p:blipFill>
           <a:blip r:embed="rId2"/>
-            
           <a:stretch>
             <a:fillRect/>
           </a:stretch>
         </p:blipFill>
         <p:spPr>
-           
           <a:xfrm>
-              
             <a:off x="5445252" y="1444752"/>
-              
             <a:ext cx="329184" cy="329184"/>
-             
           </a:xfrm>
-           
           <a:prstGeom prst="rect">
             <a:avLst/>
           </a:prstGeom>
@@ -623,14 +595,10 @@
             <a:prstDash val="solid"/>
           </a:ln>
           <a:effectLst>
-             
             <a:outerShdw sx="100000" sy="100000" kx="0" ky="0" algn="bl" rotWithShape="0" blurRad="88900" dist="25400" dir="8400000">
-               
               <a:srgbClr val="B8A8D8">
-                 
                 <a:alpha val="14000"/>
               </a:srgbClr>
-               
             </a:outerShdw>
           </a:effectLst>
         </p:spPr>
@@ -725,34 +693,24 @@
         </p:txBody>
       </p:sp>
       <p:pic>
-          
         <p:nvPicPr>
-          <p:cNvPr id="23" name="Image 2" descr="preencoded.png">    </p:cNvPr>
-              
+          <p:cNvPr id="23" name="Image 2" descr="preencoded.png"/>
           <p:cNvPicPr>
             <a:picLocks noChangeAspect="1"/>
           </p:cNvPicPr>
-              
           <p:nvPr/>
-            
         </p:nvPicPr>
         <p:blipFill>
           <a:blip r:embed="rId3"/>
-            
           <a:stretch>
             <a:fillRect/>
           </a:stretch>
         </p:blipFill>
         <p:spPr>
-           
           <a:xfrm>
-              
             <a:off x="1193292" y="2615184"/>
-              
             <a:ext cx="329184" cy="329184"/>
-             
           </a:xfrm>
-           
           <a:prstGeom prst="rect">
             <a:avLst/>
           </a:prstGeom>
@@ -860,14 +818,10 @@
             <a:prstDash val="solid"/>
           </a:ln>
           <a:effectLst>
-             
             <a:outerShdw sx="100000" sy="100000" kx="0" ky="0" algn="bl" rotWithShape="0" blurRad="88900" dist="25400" dir="8400000">
-               
               <a:srgbClr val="B8A8D8">
-                 
                 <a:alpha val="14000"/>
               </a:srgbClr>
-               
             </a:outerShdw>
           </a:effectLst>
         </p:spPr>
@@ -962,34 +916,24 @@
         </p:txBody>
       </p:sp>
       <p:pic>
-          
         <p:nvPicPr>
-          <p:cNvPr id="30" name="Image 3" descr="preencoded.png">    </p:cNvPr>
-              
+          <p:cNvPr id="30" name="Image 3" descr="preencoded.png"/>
           <p:cNvPicPr>
             <a:picLocks noChangeAspect="1"/>
           </p:cNvPicPr>
-              
           <p:nvPr/>
-            
         </p:nvPicPr>
         <p:blipFill>
           <a:blip r:embed="rId4"/>
-            
           <a:stretch>
             <a:fillRect/>
           </a:stretch>
         </p:blipFill>
         <p:spPr>
-           
           <a:xfrm>
-              
             <a:off x="5445252" y="2615184"/>
-              
             <a:ext cx="329184" cy="329184"/>
-             
           </a:xfrm>
-           
           <a:prstGeom prst="rect">
             <a:avLst/>
           </a:prstGeom>
@@ -1097,14 +1041,10 @@
             <a:prstDash val="solid"/>
           </a:ln>
           <a:effectLst>
-             
             <a:outerShdw sx="100000" sy="100000" kx="0" ky="0" algn="bl" rotWithShape="0" blurRad="88900" dist="25400" dir="8400000">
-               
               <a:srgbClr val="B8A8D8">
-                 
                 <a:alpha val="14000"/>
               </a:srgbClr>
-               
             </a:outerShdw>
           </a:effectLst>
         </p:spPr>
@@ -1199,34 +1139,24 @@
         </p:txBody>
       </p:sp>
       <p:pic>
-          
         <p:nvPicPr>
-          <p:cNvPr id="37" name="Image 4" descr="preencoded.png">    </p:cNvPr>
-              
+          <p:cNvPr id="37" name="Image 4" descr="preencoded.png"/>
           <p:cNvPicPr>
             <a:picLocks noChangeAspect="1"/>
           </p:cNvPicPr>
-              
           <p:nvPr/>
-            
         </p:nvPicPr>
         <p:blipFill>
           <a:blip r:embed="rId5"/>
-            
           <a:stretch>
             <a:fillRect/>
           </a:stretch>
         </p:blipFill>
         <p:spPr>
-           
           <a:xfrm>
-              
             <a:off x="1193292" y="3785616"/>
-              
             <a:ext cx="329184" cy="329184"/>
-             
           </a:xfrm>
-           
           <a:prstGeom prst="rect">
             <a:avLst/>
           </a:prstGeom>
@@ -1334,14 +1264,10 @@
             <a:prstDash val="solid"/>
           </a:ln>
           <a:effectLst>
-             
             <a:outerShdw sx="100000" sy="100000" kx="0" ky="0" algn="bl" rotWithShape="0" blurRad="88900" dist="25400" dir="8400000">
-               
               <a:srgbClr val="B8A8D8">
-                 
                 <a:alpha val="14000"/>
               </a:srgbClr>
-               
             </a:outerShdw>
           </a:effectLst>
         </p:spPr>
@@ -1436,34 +1362,24 @@
         </p:txBody>
       </p:sp>
       <p:pic>
-          
         <p:nvPicPr>
-          <p:cNvPr id="44" name="Image 5" descr="preencoded.png">    </p:cNvPr>
-              
+          <p:cNvPr id="44" name="Image 5" descr="preencoded.png"/>
           <p:cNvPicPr>
             <a:picLocks noChangeAspect="1"/>
           </p:cNvPicPr>
-              
           <p:nvPr/>
-            
         </p:nvPicPr>
         <p:blipFill>
           <a:blip r:embed="rId6"/>
-            
           <a:stretch>
             <a:fillRect/>
           </a:stretch>
         </p:blipFill>
         <p:spPr>
-           
           <a:xfrm>
-              
             <a:off x="5445252" y="3785616"/>
-              
             <a:ext cx="329184" cy="329184"/>
-             
           </a:xfrm>
-           
           <a:prstGeom prst="rect">
             <a:avLst/>
           </a:prstGeom>
