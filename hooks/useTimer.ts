@@ -46,6 +46,9 @@ export function useTimer({
   // AppState.currentState is already updated to nextState when the handler fires,
   // so we must track the previous state ourselves.
   const prevAppStateRef = useRef<AppStateStatus>(AppState.currentState);
+  // True only when the app actually entered background (screen lock / app switch).
+  // Stays false for inactive-only transitions (control center, notification shade).
+  const wentToBackgroundRef = useRef(false);
 
   // ── Helpers ───────────────────────────────────
   const stopInterval = useCallback(() => {
@@ -77,19 +80,33 @@ export function useTimer({
       // time this handler fires, so we use our own ref for the previous state.
       const prev = prevAppStateRef.current;
 
-      // App 切到背景
+      // active → inactive: might be control center / notification shade (iOS).
+      // Record departure time but do NOT penalise yet — we don't know if the
+      // user will go fully to background or just briefly obscure the app.
       if (
         prev === 'active' &&
-        nextState.match(/inactive|background/) &&
+        nextState === 'inactive' &&
+        phase === 'timer' &&
+        !paused
+      ) {
+        if (!leaveAppAtRef.current) leaveAppAtRef.current = Date.now();
+        // wentToBackgroundRef stays false — no penalty until we confirm background
+      }
+
+      // → background: user truly left the app (screen locked or switched apps).
+      if (
+        (prev === 'active' || prev === 'inactive') &&
+        nextState === 'background' &&
         phase === 'timer' &&
         !paused
       ) {
         const now = Date.now();
-        leaveAppAtRef.current = now;
-        eventsRef.current.push({ type: 'left_app', at: now });
+        if (!leaveAppAtRef.current) leaveAppAtRef.current = now;
+        wentToBackgroundRef.current = true;
+        eventsRef.current.push({ type: 'left_app', at: leaveAppAtRef.current });
       }
 
-      // App 回到前景
+      // → active: returning from wherever
       if (
         prev.match(/inactive|background/) &&
         nextState === 'active' &&
@@ -97,17 +114,20 @@ export function useTimer({
         !paused &&
         startedAtRef.current
       ) {
-        // 累計切出時間
-        if (leaveAppAtRef.current) {
+        // Only penalise if the app genuinely went to background.
+        // Pulling the control center (active→inactive→active) is never penalised.
+        if (wentToBackgroundRef.current && leaveAppAtRef.current) {
           const now = Date.now();
           leftAppCountRef.current += 1;
-          leftAppTotalSecRef.current +=
-            (now - leaveAppAtRef.current) / 1000;
-          leaveAppAtRef.current = null;
+          leftAppTotalSecRef.current += (now - leaveAppAtRef.current) / 1000;
           eventsRef.current.push({ type: 'returned', at: now });
         }
 
-        // 重新同步剩餘秒數
+        // Always reset departure state
+        leaveAppAtRef.current = null;
+        wentToBackgroundRef.current = false;
+
+        // Always re-sync remaining time (timestamp-based compensation for lock screen)
         const elapsed = Math.floor((Date.now() - startedAtRef.current) / 1000);
         const remaining = Math.max(0, remainingAtPauseRef.current - elapsed);
         setSecs(remaining);
