@@ -36,6 +36,11 @@ export interface FocusPersonalityResult {
   recommendation: string;
   sessionCount: number;
   recentSessionCount: number;
+  // Aggregated stats for the detail page
+  avgQuality: number;
+  avgCompletion: number;
+  avgInterruptions: number;
+  trend: number; // positive = improving, negative = declining
 }
 
 export interface BuildFocusPersonalityOptions {
@@ -295,6 +300,8 @@ export function buildFocusPersonality(
   const confidence = confidenceFor(scores, recentSessions, minimumConfidenceSessions);
   const typeScoreList = TYPES.map((type) => ({ type, score: scores[type] }));
 
+  const m = metrics(recentSessions);
+
   return {
     dominantType,
     confidence,
@@ -305,5 +312,9 @@ export function buildFocusPersonality(
     recommendation: buildRecommendation(dominantType, confidence, recentSessions),
     sessionCount: sortedSessions.length,
     recentSessionCount: recentSessions.length,
+    avgQuality: Math.round(m.avgQuality),
+    avgCompletion: Math.round(m.avgCompletion),
+    avgInterruptions: Math.round(m.avgInterruptions * 10) / 10,
+    trend: Math.round(m.trend),
   };
 }

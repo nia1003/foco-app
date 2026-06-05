@@ -350,6 +350,11 @@ type FocusPersonalityStats = {
   reasonChips: string[];
   riskSignals: string[];
   recommendation: string;
+  sessionCount: number;
+  avgQuality: number;
+  avgCompletion: number;
+  avgInterruptions: number;
+  trend: number;
 };
 
 const EMPTY_DISC_DATA: DiscData = {
@@ -396,6 +401,8 @@ function getDominantType(data: DiscData): FocusType {
 }
 
 function buildFocusPersonalityStats(sessions: SessionRecord[]): FocusPersonalityStats {
+  const ZERO_STATS = { sessionCount: 0, avgQuality: 0, avgCompletion: 0, avgInterruptions: 0, trend: 0 };
+
   if (!sessions.length) {
     return {
       discData: EMPTY_DISC_DATA,
@@ -404,6 +411,7 @@ function buildFocusPersonalityStats(sessions: SessionRecord[]): FocusPersonality
       reasonChips: ['尚未累積足夠 session'],
       riskSignals: [],
       recommendation: '完成幾次專注後，FOCO 會用多次 session 的 aggregate signals 產生初步觀察。',
+      ...ZERO_STATS,
     };
   }
 
@@ -416,6 +424,7 @@ function buildFocusPersonalityStats(sessions: SessionRecord[]): FocusPersonality
       reasonChips: ['使用舊 session 分類 fallback'],
       riskSignals: ['舊資料缺少完整 tracking signals'],
       recommendation: '累積新的專注紀錄後，Stats 會改用完成可靠度、專注連續性與反思資料推導。',
+      ...ZERO_STATS,
     };
   }
 
@@ -432,6 +441,11 @@ function buildFocusPersonalityStats(sessions: SessionRecord[]): FocusPersonality
     reasonChips: personality.reasonChips,
     riskSignals: personality.riskSignals,
     recommendation: personality.recommendation,
+    sessionCount: personality.sessionCount,
+    avgQuality: personality.avgQuality,
+    avgCompletion: personality.avgCompletion,
+    avgInterruptions: personality.avgInterruptions,
+    trend: personality.trend,
   };
 }
 
@@ -1179,7 +1193,7 @@ export default function StatsScreen() {
   };
 
   const personalityStats = useMemo(() => buildFocusPersonalityStats(sessions), [sessions]);
-  const { discData, dominant, confidence, reasonChips, riskSignals, recommendation } = personalityStats;
+  const { discData, dominant, confidence, reasonChips, riskSignals, recommendation, sessionCount: personalitySessionCount, avgQuality, avgCompletion, avgInterruptions, trend } = personalityStats;
   const dominantCopy = FOCUS_PERSONALITY_COPY[dominant];
   const dominantScore = Math.round((discData[dominant] ?? 0) * 100);
   const focusGroupStats = useMemo(
@@ -1435,7 +1449,16 @@ export default function StatsScreen() {
               play('tap');
               router.push({
                 pathname: '/(app)/disc-detail',
-                params: { dominant },
+                params: {
+                  dominant,
+                  confidence,
+                  sessionCount: String(personalitySessionCount),
+                  avgQuality: String(avgQuality),
+                  avgCompletion: String(avgCompletion),
+                  avgInterruptions: String(avgInterruptions),
+                  trend: String(trend),
+                  riskSignal: riskSignals[0] ?? '',
+                },
               });
             }}
           >
