@@ -837,7 +837,7 @@ function HistoryBarChart({
 }
 
 // ── Radar Chart ──────────────────────────────────────────────────
-function RadarChart({ data }: { data: Record<string, number> }) {
+function RadarChart({ data, dominantType }: { data: Record<string, number>; dominantType: FocusType }) {
   const SIZE = 260;
   const cx = SIZE / 2;
   const cy = SIZE / 2;
@@ -882,12 +882,17 @@ function RadarChart({ data }: { data: Record<string, number> }) {
         />
       ))}
 
-      {/* Data fill */}
-      <Polygon points={polygonPoints} fill="rgba(236,197,254,0.30)" stroke={C_PURPLE} strokeWidth={2} />
+      {/* Data fill — dominant type color */}
+      <Polygon
+        points={polygonPoints}
+        fill={DISC_COLOR[dominantType] + '66'}
+        stroke={DISC_TEXT_COLOR[dominantType]}
+        strokeWidth={2}
+      />
 
-      {/* Data dots */}
+      {/* Data dots — dominant type color */}
       {dataPoints.map((p) => (
-        <Circle key={p.key} cx={p.x} cy={p.y} r={5} fill={C_PURPLE} />
+        <Circle key={p.key} cx={p.x} cy={p.y} r={5} fill={DISC_TEXT_COLOR[dominantType]} />
       ))}
 
       {/* Icon labels */}
@@ -1554,7 +1559,7 @@ export default function StatsScreen() {
 
                 {/* Radar chart — below detail */}
                 <View style={styles.radarWrapper}>
-                  <RadarChart data={discData} />
+                  <RadarChart data={discData} dominantType={dominant} />
                 </View>
 
               </View>
