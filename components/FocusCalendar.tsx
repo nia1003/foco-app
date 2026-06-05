@@ -62,9 +62,10 @@ interface Props {
   month: number;
   data: DayData[];
   onMonthChange: (year: number, month: number) => void;
+  onDayPress?: (dateStr: string) => void;
 }
 
-export function FocusCalendar({ year, month, data, onMonthChange }: Props) {
+export function FocusCalendar({ year, month, data, onMonthChange, onDayPress }: Props) {
   const router = useRouter();
   const { isDark, colors } = useAppTheme();
   const styles = useThemedStyles(createStyles);
@@ -100,6 +101,10 @@ export function FocusCalendar({ year, month, data, onMonthChange }: Props) {
   const handleDayPress = (day: number) => {
     const pad = (n: number) => String(n).padStart(2, '0');
     const dateStr = `${year}-${pad(month)}-${pad(day)}`;
+    if (onDayPress) {
+      onDayPress(dateStr);
+      return;
+    }
     const d = new Date(year, month - 1, day);
     const weekStart = toMondayStart(d).toISOString().slice(0, 10);
     router.push({

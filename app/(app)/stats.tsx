@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Dimensions,
+  FlatList,
+  Modal,
   Platform,
   ScrollView,
   StyleSheet,
@@ -29,6 +31,9 @@ import { mockSessions, getMockCalendarData, mockTasks } from '@/data/mockData';
 import { usePetStore } from '@/stores/petStore';
 import { useSound } from '@/components/SoundProvider';
 import { ShareReceiptModal } from '@/components/share/ShareReceiptModal';
+import { SessionShareCard } from '@/components/share/SessionShareCard';
+import { sessionRecordToShareInput } from '@/components/share/sessionShareUtils';
+import { PETS } from '@/constants/pets';
 import { useAppTheme } from '@/hooks/useAppTheme';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 import { usePreferencesStore } from '@/stores/preferencesStore';
@@ -900,6 +905,174 @@ function RadarChart({ data }: { data: Record<string, number> }) {
 }
 
 // ── Main Screen ──────────────────────────────────────────────────
+// ── Quality helpers (mirrors SessionShareCard thresholds) ────────────
+const MONO_FONT = Platform.OS === 'ios' ? 'Courier New' : 'monospace';
+
+function sessionQualityBg(score: number): string {
+  if (score >= 85) return '#E3F2FD';
+  if (score >= 65) return '#FFF0F3';
+  if (score >= 40) return '#E8F5E9';
+  return '#FFF8E1';
+}
+function sessionQualityAccent(score: number): string {
+  if (score >= 85) return '#5B92E5';
+  if (score >= 65) return '#E87D98';
+  if (score >= 40) return '#55B368';
+  return '#C6A750';
+}
+function sessionQualityTag(score: number): string {
+  if (score >= 85) return 'EXCELLENT';
+  if (score >= 65) return 'STRONG';
+  if (score >= 40) return 'STEADY';
+  return 'BUILDING';
+}
+
+// ── Day Sessions Bottom Sheet ─────────────────────────────────────────
+function DaySessionsSheet({
+  visible,
+  dateStr,
+  sessions,
+  taskMap,
+  onClose,
+  onSelectSession,
+}: {
+  visible: boolean;
+  dateStr: string | null;
+  sessions: SessionRecord[];
+  taskMap: Map<string, Task>;
+  onClose: () => void;
+  onSelectSession: (s: SessionRecord) => void;
+}) {
+  if (!dateStr) return null;
+  const [, mStr, dStr] = dateStr.split('-');
+  const ML = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const heading = `${ML[Number(mStr) - 1]} ${Number(dStr)}`;
+
+  return (
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+      <TouchableOpacity
+        style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.40)' }}
+        activeOpacity={1}
+        onPress={onClose}
+      >
+        <TouchableOpacity
+          activeOpacity={1}
+          style={{
+            position: 'absolute', bottom: 0, left: 0, right: 0,
+            backgroundColor: '#F5F1EC',
+            borderTopLeftRadius: 28, borderTopRightRadius: 28,
+            maxHeight: '75%', paddingBottom: 40,
+          }}
+        >
+          {/* Drag handle */}
+          <View style={{ alignItems: 'center', paddingTop: 12, marginBottom: 2 }}>
+            <View style={{ width: 36, height: 4, borderRadius: 2, backgroundColor: 'rgba(0,0,0,0.15)' }} />
+          </View>
+          {/* Header */}
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingVertical: 12 }}>
+            <Text style={{ fontSize: 18, fontWeight: '700', color: '#1A1622' }}>{heading}</Text>
+            <TouchableOpacity onPress={onClose} hitSlop={{ top: 8, right: 8, bottom: 8, left: 8 }}>
+              <Text style={{ fontSize: 26, color: '#AAA', lineHeight: 28 }}>×</Text>
+            </TouchableOpacity>
+          </View>
+
+          {sessions.length === 0 ? (
+            <Text style={{ textAlign: 'center', color: '#AAA', padding: 32, fontSize: 13 }}>
+              這天沒有專注紀錄
+            </Text>
+          ) : (
+            <FlatList
+              data={sessions}
+              keyExtractor={(s) => s.id}
+              contentContainerStyle={{ paddingHorizontal: 16, gap: 10, paddingBottom: 8 }}
+              renderItem={({ item: s }) => {
+                const title = resolveSessionTaskLabel(s, taskMap);
+                const score = s.quality_score ?? 0;
+                const bg = sessionQualityBg(score);
+                const accent = sessionQualityAccent(score);
+                const tag = sessionQualityTag(score);
+                const mins = Math.floor((s.actual_duration ?? 0) / 60);
+                const dt = new Date(s.started_at ?? s.ended_at);
+                const timeStr = `${String(dt.getHours()).padStart(2, '0')}:${String(dt.getMinutes()).padStart(2, '0')}`;
+                return (
+                  <TouchableOpacity onPress={() => onSelectSession(s)} activeOpacity={0.82}>
+                    <View style={{ backgroundColor: bg, borderRadius: 16, padding: 16, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                      <View style={{ flex: 1 }}>
+                        <Text style={{ fontSize: 17, fontWeight: '700', color: '#1A1622', marginBottom: 3 }} numberOfLines={1}>
+                          {title}
+                        </Text>
+                        <Text style={{ fontSize: 12, color: '#999' }}>
+                          {mins > 0 ? `${mins}m` : '< 1m'} · {timeStr}
+                        </Text>
+                      </View>
+                      <View style={{ alignItems: 'flex-end' }}>
+                        <Text style={{ fontSize: 24, fontWeight: '800', color: accent, fontFamily: MONO_FONT, lineHeight: 26 }}>
+                          {score}
+                        </Text>
+                        <Text style={{ fontSize: 8, fontWeight: '700', color: accent, letterSpacing: 1.2, fontFamily: MONO_FONT, textTransform: 'uppercase' }}>
+                          {tag}
+                        </Text>
+                      </View>
+                    </View>
+                  </TouchableOpacity>
+                );
+              }}
+            />
+          )}
+        </TouchableOpacity>
+      </TouchableOpacity>
+    </Modal>
+  );
+}
+
+// ── Session Detail Modal (full Focus Card) ────────────────────────────
+function SessionDetailModal({
+  visible,
+  session,
+  petName,
+  petImage,
+  onClose,
+}: {
+  visible: boolean;
+  session: SessionRecord | null;
+  petName: string;
+  petImage: any;
+  onClose: () => void;
+}) {
+  if (!session) return null;
+  const input = sessionRecordToShareInput(session);
+  return (
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+      <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.55)' }}>
+        <ScrollView
+          contentContainerStyle={{ padding: 20, paddingTop: 52, alignItems: 'center' }}
+          showsVerticalScrollIndicator={false}
+        >
+          <TouchableOpacity
+            onPress={onClose}
+            style={{ position: 'absolute', top: 16, left: 20, flexDirection: 'row', alignItems: 'center' }}
+          >
+            <Text style={{ fontSize: 14, fontWeight: '600', color: 'rgba(255,255,255,0.85)', letterSpacing: 0.3 }}>
+              × Close
+            </Text>
+          </TouchableOpacity>
+          <SessionShareCard
+            qualityScore={input.quality_score}
+            duration={input.actual_duration}
+            pauses={input.pause_count}
+            leftApp={input.left_app_count}
+            startedAt={input.started_at}
+            taskTitle={input.task_title}
+            events={input.events ?? []}
+            petName={petName}
+            petImage={petImage}
+          />
+        </ScrollView>
+      </View>
+    </Modal>
+  );
+}
+
 export default function StatsScreen() {
   const router = useRouter();
   const { screenBg } = useAppTheme();
@@ -920,8 +1093,16 @@ export default function StatsScreen() {
     total_sessions: 0,
   });
   const [shareOpen, setShareOpen] = useState(false);
+  const [selectedDayStr, setSelectedDayStr] = useState<string | null>(null);
+  const [selectedSession, setSelectedSession] = useState<SessionRecord | null>(null);
   const [focusGroupMode, setFocusGroupMode] =
     useState<FocusGroupMode>('category');
+
+  const taskMap = useMemo(() => new Map(tasks.map((t) => [t.id, t])), [tasks]);
+
+  const petDef = PETS.find((p) => p.id === (activePet?.name?.toLowerCase() ?? '')) ?? PETS[0];
+  const petImg = (activePet?.level ?? 0) >= 10 && petDef.upgradeImage ? petDef.upgradeImage : petDef.image;
+  const petDisplayName = petDef.name ?? '小夥伴';
 
   const nowDate = new Date();
   const [calYear, setCalYear] = useState(nowDate.getFullYear());
@@ -1242,6 +1423,7 @@ export default function StatsScreen() {
                 month={calMonth}
                 data={calData}
                 onMonthChange={handleMonthChange}
+                onDayPress={setSelectedDayStr}
               />
             </View>
           </View>
@@ -1405,6 +1587,30 @@ export default function StatsScreen() {
         userName={userName}
         userEmail={userEmail}
         petLevel={activePet?.level}
+      />
+
+      <DaySessionsSheet
+        visible={selectedDayStr !== null}
+        dateStr={selectedDayStr}
+        sessions={
+          selectedDayStr
+            ? sessions.filter((s) => (s.ended_at ?? '').slice(0, 10) === selectedDayStr)
+            : []
+        }
+        taskMap={taskMap}
+        onClose={() => setSelectedDayStr(null)}
+        onSelectSession={(s) => {
+          setSelectedDayStr(null);
+          setTimeout(() => setSelectedSession(s), 320);
+        }}
+      />
+
+      <SessionDetailModal
+        visible={selectedSession !== null}
+        session={selectedSession}
+        petName={petDisplayName}
+        petImage={petImg}
+        onClose={() => setSelectedSession(null)}
       />
     </View>
   );
