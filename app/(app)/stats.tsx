@@ -837,11 +837,12 @@ function HistoryBarChart({
 }
 
 // ── Radar Chart ──────────────────────────────────────────────────
-function RadarChart({ data }: { data: Record<string, number> }) {
-  const SIZE = 180;
+function RadarChart({ data, dominantType }: { data: Record<string, number>; dominantType: FocusType }) {
+  const SIZE = 260;
   const cx = SIZE / 2;
   const cy = SIZE / 2;
-  const R = 56;
+  const R = 88;
+  const labelR = R + 28;
 
   const gridLevels = [1 / 3, 2 / 3, 1];
 
@@ -852,56 +853,45 @@ function RadarChart({ data }: { data: Record<string, number> }) {
     }).join(' '),
   );
 
-  // Ensure at least a tiny shape even if all values are 0
   const dataPoints = DISC_AXES.map(({ key, angle }) => {
     const val = Math.max(data[key] ?? 0, 0.04);
     return {
+      key,
       x: cx + val * R * Math.cos(angle),
       y: cy + val * R * Math.sin(angle),
     };
   });
   const polygonPoints = dataPoints.map((p) => `${p.x},${p.y}`).join(' ');
 
-  // Emoji label positions (slightly beyond axis end)
-  const labelR = R + 22;
+  // Polygon uses dominant type color
+  const polyFill = DISC_COLOR[dominantType] + '55';
+  const polyStroke = DISC_TEXT_COLOR[dominantType];
 
   return (
     <Svg width={SIZE} height={SIZE}>
       {/* Grid rings */}
       {gridPolygons.map((pts, i) => (
-        <Polygon
-          key={i}
-          points={pts}
-          fill="none"
-          stroke="rgba(20,16,28,0.08)"
-          strokeWidth={1}
-        />
+        <Polygon key={i} points={pts} fill="none" stroke="rgba(20,16,28,0.07)" strokeWidth={1} />
       ))}
 
       {/* Axis lines */}
       {DISC_AXES.map(({ key, angle }) => (
         <SvgLine
           key={key}
-          x1={cx}
-          y1={cy}
+          x1={cx} y1={cy}
           x2={cx + R * Math.cos(angle)}
           y2={cy + R * Math.sin(angle)}
-          stroke="rgba(20,16,28,0.10)"
+          stroke="rgba(20,16,28,0.08)"
           strokeWidth={1}
         />
       ))}
 
-      {/* Data fill */}
-      <Polygon
-        points={polygonPoints}
-        fill="rgba(236,197,254,0.30)"
-        stroke={C_PURPLE}
-        strokeWidth={2}
-      />
+      {/* Data fill — dominant type color */}
+      <Polygon points={polygonPoints} fill={polyFill} stroke={polyStroke} strokeWidth={2} />
 
-      {/* Data dots */}
-      {dataPoints.map((p, i) => (
-        <Circle key={i} cx={p.x} cy={p.y} r={3.5} fill={C_PURPLE} />
+      {/* Data dots — each axis's own type color */}
+      {dataPoints.map((p) => (
+        <Circle key={p.key} cx={p.x} cy={p.y} r={5} fill={DISC_TEXT_COLOR[p.key as FocusType]} />
       ))}
 
       {/* Icon labels */}
@@ -909,15 +899,7 @@ function RadarChart({ data }: { data: Record<string, number> }) {
         const lx = cx + labelR * Math.cos(angle);
         const ly = cy + labelR * Math.sin(angle);
         return (
-          <SvgText
-            key={key}
-            x={lx}
-            y={ly + 5}
-            textAnchor="middle"
-            fontSize={14}
-            fill={DISC_COLOR[key] ?? '#888'}
-            fontWeight="600"
-          >
+          <SvgText key={key} x={lx} y={ly + 5} textAnchor="middle" fontSize={16} fill={DISC_TEXT_COLOR[key]} fontWeight="700">
             {DISC_ICON[key]}
           </SvgText>
         );
@@ -1444,6 +1426,7 @@ export default function StatsScreen() {
                 data={calData}
                 onMonthChange={handleMonthChange}
                 onDayPress={setSelectedDayStr}
+                todayPetImage={petImg}
               />
             </View>
           </View>
@@ -1526,11 +1509,6 @@ export default function StatsScreen() {
                   )}
                 </View>
 
-                {/* Radar chart */}
-                <View style={styles.radarWrapper}>
-                  <RadarChart data={discData} />
-                </View>
-
                 {/* ── 主型詳情（在白色卡片內） ── */}
                 <View style={styles.dominantDetail}>
                   <View style={[styles.dominantDetailAccent, { backgroundColor: DISC_COLOR[dominant] }]} />
@@ -1576,6 +1554,11 @@ export default function StatsScreen() {
                       {trend <= -5 && <Text style={[styles.dominantDetailTrend, { color: '#8B4040' }]}>↓ 最近品質略有下滑</Text>}
                     </View>
                   )}
+                </View>
+
+                {/* Radar chart — below detail */}
+                <View style={styles.radarWrapper}>
+                  <RadarChart data={discData} dominantType={dominant} />
                 </View>
 
               </View>

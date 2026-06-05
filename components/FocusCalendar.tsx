@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useAppTheme } from '@/hooks/useAppTheme';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
@@ -63,9 +63,11 @@ interface Props {
   data: DayData[];
   onMonthChange: (year: number, month: number) => void;
   onDayPress?: (dateStr: string) => void;
+  /** Active pet image shown on today's calendar cell instead of the plain dot */
+  todayPetImage?: any;
 }
 
-export function FocusCalendar({ year, month, data, onMonthChange, onDayPress }: Props) {
+export function FocusCalendar({ year, month, data, onMonthChange, onDayPress, todayPetImage }: Props) {
   const router = useRouter();
   const { isDark, colors } = useAppTheme();
   const styles = useThemedStyles(createStyles);
@@ -179,16 +181,20 @@ export function FocusCalendar({ year, month, data, onMonthChange, onDayPress }: 
                   focusSec,
                 )} focused`}
               >
-                <View
-                  style={[
-                    styles.dot,
-                    { backgroundColor: getDotBgFromFocusLevel(level, isDark) },
-                    isToday && [
-                      styles.dotToday,
-                      { borderColor: colors.pinkText },
-                    ],
-                  ]}
-                />
+                {isToday && todayPetImage ? (
+                  <Image
+                    source={todayPetImage}
+                    style={styles.todayPet}
+                    resizeMode="contain"
+                  />
+                ) : (
+                  <View
+                    style={[
+                      styles.dot,
+                      { backgroundColor: getDotBgFromFocusLevel(level, isDark) },
+                    ]}
+                  />
+                )}
               </TouchableOpacity>
             );
           })}
@@ -254,8 +260,9 @@ function createStyles({ colors }: AppTheme) {
       height: DOT,
       borderRadius: DOT / 2,
     },
-    dotToday: {
-      borderWidth: 2,
+    todayPet: {
+      width: 34,
+      height: 34,
     },
     legend: {
       flexDirection: 'row',
