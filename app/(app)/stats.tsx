@@ -70,6 +70,14 @@ const DISC_COLOR: Record<FocusType, string> = {
   influence:         C_PINK,
 };
 
+// Saturated text on pastel tile backgrounds
+const DISC_TEXT_COLOR: Record<FocusType, string> = {
+  conscientiousness: '#1A5FA8',
+  dominance:         '#7A28BC',
+  steadiness:        '#4D7000',
+  influence:         '#C4327F',
+};
+
 const DISC_ICON: Record<FocusType, string> = {
   dominance: '▲',
   influence: '◆',
@@ -1443,30 +1451,10 @@ export default function StatsScreen() {
 
         {/* ── Focus type breakdown ────────────────────── */}
         <View style={styles.section}>
-          <TouchableOpacity
-            activeOpacity={0.85}
-            onPress={() => {
-              play('tap');
-              router.push({
-                pathname: '/(app)/disc-detail',
-                params: {
-                  dominant,
-                  confidence,
-                  sessionCount: String(personalitySessionCount),
-                  avgQuality: String(avgQuality),
-                  avgCompletion: String(avgCompletion),
-                  avgInterruptions: String(avgInterruptions),
-                  trend: String(trend),
-                  riskSignal: riskSignals[0] ?? '',
-                },
-              });
-            }}
-          >
-            <View style={styles.flatCard}>
+          <View style={styles.flatCard}>
               <View style={styles.breakdownCard}>
                 <View style={styles.chartTitleRow}>
                   <Text style={styles.chartTitle}>Focus type breakdown</Text>
-                  <Text style={styles.chartTitleChevron}>›</Text>
                 </View>
 
                 {/* Dominant type row */}
@@ -1542,9 +1530,42 @@ export default function StatsScreen() {
                 <View style={styles.radarWrapper}>
                   <RadarChart data={discData} />
                 </View>
+
+                {/* ── Type tiles 2×2 grid ── */}
+                <View style={styles.typeTilesGrid}>
+                  {(['conscientiousness', 'dominance', 'steadiness', 'influence'] as FocusType[]).map((key) => {
+                    const isDominant = key === dominant;
+                    const copy = FOCUS_PERSONALITY_COPY[key];
+                    return (
+                      <View
+                        key={key}
+                        style={[
+                          styles.typeTile,
+                          { backgroundColor: DISC_COLOR[key] },
+                          isDominant && styles.typeTileDominant,
+                        ]}
+                      >
+                        <View style={styles.typeTileTopRow}>
+                          <Text style={[styles.typeTileIcon, { color: DISC_TEXT_COLOR[key] }]}>
+                            {DISC_ICON[key]}
+                          </Text>
+                          {isDominant && (
+                            <View style={[styles.typeTileBadge, { backgroundColor: DISC_TEXT_COLOR[key] + '22' }]}>
+                              <Text style={[styles.typeTileBadgeText, { color: DISC_TEXT_COLOR[key] }]}>主型</Text>
+                            </View>
+                          )}
+                        </View>
+                        <Text style={[styles.typeTileName, { color: DISC_TEXT_COLOR[key] }]}>{copy.label}</Text>
+                        <Text style={[styles.typeTileTagline, { color: DISC_TEXT_COLOR[key] + 'CC' }]} numberOfLines={2}>
+                          {copy.tagline}
+                        </Text>
+                      </View>
+                    );
+                  })}
+                </View>
+
               </View>
-            </View>
-          </TouchableOpacity>
+          </View>
         </View>
 
         {/* ── Recent sessions ─────────────────────────── */}

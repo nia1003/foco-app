@@ -216,6 +216,37 @@ export function createStatsStyles({ colors, surfaces, screenBg }: AppTheme) {
       marginTop: 6,
     },
     radarWrapper: { alignItems: 'center', marginTop: 4 },
+    typeTilesGrid: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: 10,
+      marginTop: 16,
+    },
+    typeTile: {
+      width: '47.5%',
+      borderRadius: 16,
+      padding: 14,
+      gap: 4,
+    },
+    typeTileDominant: {
+      borderWidth: 2,
+      borderColor: 'rgba(0,0,0,0.12)',
+    },
+    typeTileTopRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      marginBottom: 4,
+    },
+    typeTileIcon: { fontSize: 20, fontWeight: '700' },
+    typeTileBadge: {
+      paddingHorizontal: 7,
+      paddingVertical: 2,
+      borderRadius: 6,
+    },
+    typeTileBadgeText: { fontSize: 10, fontWeight: '700' },
+    typeTileName: { fontSize: 14, fontWeight: '700' },
+    typeTileTagline: { fontSize: 11, lineHeight: 16 },
     recentCard: { padding: 22 },
     sessionRow: {
       flexDirection: 'row',
