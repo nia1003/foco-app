@@ -877,13 +877,13 @@ function RadarChart({ data, dominantType }: { data: Record<string, number>; domi
       <Polygon
         points={polygonPoints}
         fill={DISC_COLOR[dominantType] + '66'}
-        stroke={DISC_TEXT_COLOR[dominantType]}
+        stroke={DISC_COLOR[dominantType]}
         strokeWidth={2}
       />
 
-      {/* Data dots — dominant type color */}
+      {/* Data dots — same pastel color as fill/stroke */}
       {dataPoints.map((p) => (
-        <Circle key={p.key} cx={p.x} cy={p.y} r={5} fill={DISC_TEXT_COLOR[dominantType]} />
+        <Circle key={p.key} cx={p.x} cy={p.y} r={5} fill={DISC_COLOR[dominantType]} />
       ))}
 
       {/* Icon labels */}
