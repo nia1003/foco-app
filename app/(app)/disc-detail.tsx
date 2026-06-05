@@ -13,7 +13,6 @@ import {
   View,
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { AppBackground } from '@/components/ui/AppBackground';
 import { DotBackground } from '@/components/ui/DotBackground';
 import { FrostCard } from '@/components/ui/FrostCard';
 import { Colors } from '@/constants/theme';
@@ -33,11 +32,20 @@ const TYPE_ICON: Record<FocusType, string> = {
   influence: '◆',
 };
 
+// Pastel fill colors — match the Stats radar chart palette
 const TYPE_COLOR: Record<FocusType, string> = {
-  conscientiousness: '#4A90E2',
-  dominance: '#b5607a',
-  steadiness: '#5BAD6F',
-  influence: '#F5A623',
+  conscientiousness: '#B5E0FF', // 藍
+  dominance:         '#ECC5FE', // 紫
+  steadiness:        '#E6FF97', // 黃綠
+  influence:         '#FFC9EF', // 粉
+};
+
+// Saturated text colors — readable on white backgrounds
+const TYPE_TEXT_COLOR: Record<FocusType, string> = {
+  conscientiousness: '#1A5FA8',
+  dominance:         '#7A28BC',
+  steadiness:        '#4D7000',
+  influence:         '#C4327F',
 };
 
 // ── Helpers ──────────────────────────────────────────────────────
@@ -82,6 +90,7 @@ export default function DiscDetailScreen() {
 
   const dominantCopy = FOCUS_PERSONALITY_COPY[dominant];
   const dominantColor = TYPE_COLOR[dominant];
+  const dominantTextColor = TYPE_TEXT_COLOR[dominant];
   const dominantIcon = TYPE_ICON[dominant];
   const trendInfo = trendLabel(trend);
   const hasStats = sessionCount > 0;
@@ -90,7 +99,6 @@ export default function DiscDetailScreen() {
 
   return (
     <View style={[styles.root, { backgroundColor: screenBg }]}>
-      <AppBackground />
       <DotBackground />
 
       {/* Header */}
@@ -119,14 +127,14 @@ export default function DiscDetailScreen() {
           <View style={styles.heroBody}>
             {/* Type identity */}
             <View style={styles.heroTop}>
-              <View style={[styles.heroIconBubble, { backgroundColor: dominantColor + '20' }]}>
-                <Text style={[styles.heroIcon, { color: dominantColor }]}>{dominantIcon}</Text>
+              <View style={[styles.heroIconBubble, { backgroundColor: dominantColor }]}>
+                <Text style={[styles.heroIcon, { color: dominantTextColor }]}>{dominantIcon}</Text>
               </View>
               <View style={{ flex: 1 }}>
                 <View style={styles.heroLabelRow}>
                   <Text style={[styles.heroLabel, { color: colors.ink }]}>{dominantCopy.label}</Text>
-                  <View style={[styles.confidenceBadge, { backgroundColor: dominantColor + '18' }]}>
-                    <Text style={[styles.confidenceBadgeText, { color: dominantColor }]}>
+                  <View style={[styles.confidenceBadge, { backgroundColor: dominantColor }]}>
+                    <Text style={[styles.confidenceBadgeText, { color: dominantTextColor }]}>
                       {CONFIDENCE_LABEL[confidence]}
                     </Text>
                   </View>
@@ -150,8 +158,8 @@ export default function DiscDetailScreen() {
             {/* Strengths */}
             <View style={styles.strengthsRow}>
               {dominantCopy.strengths.map((s) => (
-                <View key={s} style={[styles.strengthChip, { backgroundColor: dominantColor + '18' }]}>
-                  <Text style={[styles.strengthText, { color: dominantColor }]}>{s}</Text>
+                <View key={s} style={[styles.strengthChip, { backgroundColor: dominantColor }]}>
+                  <Text style={[styles.strengthText, { color: dominantTextColor }]}>{s}</Text>
                 </View>
               ))}
             </View>
@@ -206,7 +214,7 @@ export default function DiscDetailScreen() {
         <FrostCard radius={20} padded={false}>
           <View style={styles.tipsBody}>
             <View style={styles.tipsHeader}>
-              <View style={[styles.tipsIconBubble, { backgroundColor: dominantColor + '20' }]}>
+              <View style={[styles.tipsIconBubble, { backgroundColor: dominantColor }]}>
                 <Text style={{ fontSize: 16 }}>💡</Text>
               </View>
               <Text style={[styles.tipsSectionTitle, { color: colors.ink }]}>
@@ -230,12 +238,13 @@ export default function DiscDetailScreen() {
         {otherTypes.map((key) => {
           const copy = FOCUS_PERSONALITY_COPY[key];
           const color = TYPE_COLOR[key];
+          const textColor = TYPE_TEXT_COLOR[key];
           const icon = TYPE_ICON[key];
           return (
             <FrostCard key={key} radius={16} padded={false}>
               <View style={styles.otherCard}>
-                <View style={[styles.otherIconBubble, { backgroundColor: color + '18' }]}>
-                  <Text style={[styles.otherIcon, { color }]}>{icon}</Text>
+                <View style={[styles.otherIconBubble, { backgroundColor: color }]}>
+                  <Text style={[styles.otherIcon, { color: textColor }]}>{icon}</Text>
                 </View>
                 <View style={{ flex: 1 }}>
                   <View style={styles.otherLabelRow}>
@@ -245,8 +254,8 @@ export default function DiscDetailScreen() {
                   <Text style={[styles.otherTagline, { color: colors.inkSoft }]}>{copy.tagline}</Text>
                   <View style={styles.otherStrengths}>
                     {copy.strengths.slice(0, 3).map((s) => (
-                      <View key={s} style={[styles.otherChip, { backgroundColor: color + '14' }]}>
-                        <Text style={[styles.otherChipText, { color }]}>{s}</Text>
+                      <View key={s} style={[styles.otherChip, { backgroundColor: color }]}>
+                        <Text style={[styles.otherChipText, { color: textColor }]}>{s}</Text>
                       </View>
                     ))}
                   </View>
