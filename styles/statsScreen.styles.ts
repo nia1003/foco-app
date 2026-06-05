@@ -247,6 +247,23 @@ export function createStatsStyles({ colors, surfaces, screenBg }: AppTheme) {
     typeTileBadgeText: { fontSize: 10, fontWeight: '700' },
     typeTileName: { fontSize: 14, fontWeight: '700' },
     typeTileTagline: { fontSize: 11, lineHeight: 16 },
+    typeTileChevron: { fontSize: 9, fontWeight: '700', marginLeft: 4 },
+    typeTileExpand: { marginTop: 12, gap: 4 },
+    typeTileExpandLabel: {
+      fontSize: 10, fontWeight: '700', letterSpacing: 0.8,
+      textTransform: 'uppercase' as const, marginTop: 8, marginBottom: 2,
+    },
+    typeTileExpandText: { fontSize: 12, lineHeight: 18 },
+    typeTileExpandTip: { fontSize: 12, lineHeight: 18, marginLeft: 2 },
+    typeTileLiveStats: {
+      marginTop: 12, paddingTop: 10,
+      borderTopWidth: StyleSheet.hairlineWidth, gap: 3,
+    },
+    typeTileLiveStatLabel: {
+      fontSize: 9, fontWeight: '700', letterSpacing: 1.0,
+      textTransform: 'uppercase' as const, marginBottom: 4,
+    },
+    typeTileLiveStat: { fontSize: 12, fontWeight: '600', lineHeight: 17 },
     recentCard: { padding: 22 },
     sessionRow: {
       flexDirection: 'row',

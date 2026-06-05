@@ -2,7 +2,7 @@
  * AnalysisScreen — 單次專注完成卡片
  * 以品質分數為視覺核心，不分 DISC 類型
  */
-import React, { useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Alert,
   Dimensions,
@@ -27,7 +27,18 @@ import { useSound } from '@/components/SoundProvider';
 import { AppBackground } from '@/components/ui/AppBackground';
 import { FocoBar } from '@/components/layout/FocoBar';
 import { useAppTheme } from '@/hooks/useAppTheme';
-import type { SessionResult, SessionEvent } from '@/types';
+import { useAuthStore } from '@/stores/authStore';
+import { getSessions } from '@/services/focoService';
+import { buildFocusPersonality } from '@/lib/focusPersonality';
+import { buildSessionInsight, FOCUS_PERSONALITY_COPY } from '@/lib/focusPersonalityCopy';
+import type { SessionResult, SessionEvent, SessionRecord, FocusType } from '@/types';
+
+const TYPE_ICON: Record<FocusType, string> = {
+  conscientiousness: '◈',
+  dominance: '▲',
+  steadiness: '◉',
+  influence: '◆',
+};
 
 const { width: SCREEN_W } = Dimensions.get('window');
 const CARD_W   = SCREEN_W - 32;
@@ -160,10 +171,22 @@ export default function AnalysisScreen() {
   const { screenBg } = useAppTheme();
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { userId } = useAuthStore();
   const { result: resultStr } = useLocalSearchParams<{ result: string }>();
   const result: SessionResult = resultStr ? JSON.parse(resultStr) : {};
   const cardRef = useRef<View>(null);
   const { play } = useSound();
+
+  const [sessions, setSessions] = useState<SessionRecord[]>([]);
+  const [sessionsLoaded, setSessionsLoaded] = useState(false);
+
+  useEffect(() => {
+    if (!userId) { setSessionsLoaded(true); return; }
+    getSessions(userId)
+      .then(({ sessions: s }) => setSessions(s))
+      .catch(() => {})
+      .finally(() => setSessionsLoaded(true));
+  }, [userId]);
 
   const qualityScore = result.quality_score ?? 0;
   const duration     = result.actual_duration ?? 0;
@@ -177,6 +200,24 @@ export default function AnalysisScreen() {
   const dateTime    = formatDateTime(startedAt);
   const segments    = buildSegments(events, startedAt, duration);
   const hasTimeline = events.length > 0;
+
+  const personality = sessionsLoaded && sessions.length >= 1
+    ? buildFocusPersonality(sessions)
+    : null;
+
+  const sessionInsight = personality && personality.confidence !== 'low'
+    ? buildSessionInsight({
+        dominantType:       personality.dominantType,
+        confidence:         personality.confidence,
+        distractionReasons: (result.distraction_reasons ?? []) as string[],
+        completionPercent:  result.completion_percent  ?? 0,
+        onPlan:             result.on_plan             ?? null,
+        moodScore:          result.mood_score          ?? null,
+        avgCompletion:      personality.avgCompletion,
+        avgQuality:         personality.avgQuality,
+        trend:              personality.trend,
+      })
+    : null;
 
   const handleShare = async () => {
     try {
@@ -295,6 +336,24 @@ export default function AnalysisScreen() {
           </View>
         </View>
 
+        {/* ── 型態洞察卡 ───────────────────────── */}
+        {sessionInsight !== null && personality !== null && (
+          <View style={[insightStyles.card, { width: CARD_W }]}>
+            <View style={insightStyles.header}>
+              <Text style={insightStyles.icon}>
+                {TYPE_ICON[personality.dominantType]}
+              </Text>
+              <Text style={insightStyles.label}>
+                {FOCUS_PERSONALITY_COPY[personality.dominantType].label} 洞察
+              </Text>
+            </View>
+            <Text style={insightStyles.body}>{sessionInsight}</Text>
+            {!!personality.riskSignals[0] && (
+              <Text style={insightStyles.risk}>{personality.riskSignals[0]}</Text>
+            )}
+          </View>
+        )}
+
         <TouchableOpacity
           style={[styles.homeBtn, { width: CARD_W }]}
           onPress={() => { play('transition_down'); router.replace('/(app)/home'); }}
@@ -325,6 +384,34 @@ const colStyles = StyleSheet.create({
   col:   { flex: 1, alignItems: 'center', gap: 4 },
   value: { fontSize: 15, fontWeight: '700', color: 'rgba(0,0,0,0.80)', letterSpacing: -0.3 },
   label: { fontSize: 9, color: 'rgba(0,0,0,0.35)', letterSpacing: 0.8, textTransform: 'uppercase' },
+});
+
+const insightStyles = StyleSheet.create({
+  card: {
+    backgroundColor: '#fff',
+    borderRadius: 20,
+    padding: 20,
+    marginTop: 12,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.08,
+    shadowRadius: 12,
+    elevation: 4,
+  },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 10 },
+  icon: { fontSize: 17, fontWeight: '700', color: 'rgba(0,0,0,0.65)' },
+  label: {
+    fontSize: 11, fontWeight: '700',
+    color: 'rgba(0,0,0,0.38)',
+    letterSpacing: 0.8,
+    textTransform: 'uppercase',
+  },
+  body: { fontSize: 14, lineHeight: 22, color: 'rgba(0,0,0,0.75)' },
+  risk: {
+    marginTop: 10,
+    fontSize: 11, lineHeight: 16,
+    color: 'rgba(0,0,0,0.38)',
+  },
 });
 
 const styles = StyleSheet.create({

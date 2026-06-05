@@ -35,6 +35,13 @@ const DISTRACTION_TAGS = [
   { id: 'other',   label: '其他' },
 ];
 
+// ── On-plan options (Q4) ──────────────────────
+const ON_PLAN_OPTIONS = [
+  { value: true  as boolean | null, label: '有！照計畫', emoji: '✅' },
+  { value: null  as boolean | null, label: '差不多',     emoji: '〜' },
+  { value: false as boolean | null, label: '沒有',        emoji: '❌' },
+];
+
 // ── Mood options ──────────────────────────────
 const MOODS = [
   { score: 1, emoji: '😫', label: '很糟' },
@@ -121,6 +128,8 @@ export default function ReflectionScreen() {
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [completionPct, setCompletionPct] = useState(initPct);
   const [moodScore, setMoodScore] = useState<number | null>(null);
+  const [onPlan, setOnPlan] = useState<boolean | null>(null);
+  const [onPlanAnswered, setOnPlanAnswered] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const submittingRef = useRef(false);
 
@@ -129,10 +138,17 @@ export default function ReflectionScreen() {
       setSelectedTags([]);
       setCompletionPct(initPct);
       setMoodScore(null);
+      setOnPlan(null);
+      setOnPlanAnswered(false);
       setSubmitting(false);
       submittingRef.current = false;
     }, [payloadJson, localStatsJson, initPct]),
   );
+
+  const handleOnPlan = (value: boolean | null) => {
+    setOnPlan(value);
+    setOnPlanAnswered(true);
+  };
 
   const toggleTag = (id: string) =>
     setSelectedTags((prev) =>
@@ -163,6 +179,7 @@ export default function ReflectionScreen() {
       distraction_reasons: selectedTags,
       completion_percent: completionPct,
       ...(moodScore !== null ? { mood_score: moodScore } : {}),
+      ...(onPlanAnswered ? { on_plan: onPlan } : {}),
     };
 
     try {
@@ -247,6 +264,30 @@ export default function ReflectionScreen() {
         <View style={styles.section}>
           <Text style={styles.qLabel}>這次完成了多少？</Text>
           <CompletionSlider value={completionPct} onChange={setCompletionPct} />
+        </View>
+
+        {/* ── Q4: On-plan ──────────────────────── */}
+        <View style={styles.section}>
+          <Text style={styles.qLabel}>這次有按計畫進行嗎？</Text>
+          <Text style={styles.qHint}>選填，幫助了解你的計畫執行模式</Text>
+          <View style={styles.moodRow}>
+            {ON_PLAN_OPTIONS.map((opt, i) => {
+              const active = onPlanAnswered && onPlan === opt.value;
+              return (
+                <TouchableOpacity
+                  key={i}
+                  style={[styles.moodBtn, active && styles.moodBtnActive]}
+                  onPress={() => handleOnPlan(opt.value)}
+                  activeOpacity={0.75}
+                >
+                  <Text style={styles.moodEmoji}>{opt.emoji}</Text>
+                  <Text style={[styles.moodLabel, active && styles.tagTextActive]}>
+                    {opt.label}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
         </View>
 
         {/* ── Q3: Mood ─────────────────────────── */}

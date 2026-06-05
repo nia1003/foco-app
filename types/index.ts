@@ -216,6 +216,11 @@ export interface SessionResult {
   events?: SessionEvent[];     // 個別事件 — 用於時間軸視覺化
   old_xp?: number;             // 本次 session 前的 XP（用於進度條起始位置）
   task_title?: string;         // 完成的任務名稱
+  // Reflection answers carried through to analysis screen
+  on_plan?: boolean | null;           // Q4 — 有按計畫進行嗎？
+  distraction_reasons?: string[] | null;
+  completion_percent?: number | null;
+  mood_score?: number | null;
 }
 
 // 單次事件紀錄（在 useTimer 內部累積）
