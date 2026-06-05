@@ -1,12 +1,14 @@
 // ─────────────────────────────────────────────
-// Root Layout — Session 恢復、路由守衛
+// Root Layout — Session 恢復、路由守衛與資產預載
 // ─────────────────────────────────────────────
 import '../global.css';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react'; // 加入 useState
 import { LogBox } from 'react-native';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
+import { Asset } from 'expo-asset';
+import { PETS } from '@/constants/pets';
 
 // Supabase SDK logs this internally before our handler clears the stale token.
 // The app already handles it correctly (clears AsyncStorage + redirects to login).
@@ -40,11 +42,36 @@ export default function RootLayout() {
 
   const splashHiddenRef = useRef(false);
 
+  // 新增：追蹤圖片是否下載完畢
+  const [assetsLoaded, setAssetsLoaded] = useState(false);
+
   const [fontsLoaded] = useFonts({
     Fraunces_400Regular,
     Fraunces_500Medium,
     Fraunces_600SemiBold,
   });
+
+  // 新增：預載所有寵物圖片
+  useEffect(() => {
+    async function preloadAssets() {
+      try {
+        const petAssets = PETS.flatMap((pet) => {
+          const items = [];
+          if (pet.image) items.push(pet.image);
+          if (pet.upgradeImage) items.push(pet.upgradeImage);
+          return items;
+        });
+        
+        await Asset.loadAsync(petAssets);
+      } catch (e) {
+        console.warn('預載寵物圖片失敗:', e);
+      } finally {
+        setAssetsLoaded(true);
+      }
+    }
+
+    preloadAssets();
+  }, []);
 
   // 初始化 Audio + 恢復 Token Session
   useEffect(() => {
@@ -54,9 +81,12 @@ export default function RootLayout() {
     restoreSession();
   }, [restoreSession, hydratePrefs]);
 
-  // 路由守衛：isLoading 結束後決定跳去哪
+  // 統整條件：必須 Auth 確認完、字體載完、圖片載完
+  const isAppReady = !isLoading && fontsLoaded && assetsLoaded;
+
+  // 路由守衛：isAppReady 達成後決定跳去哪
   useEffect(() => {
-    if (isLoading) return;
+    if (!isAppReady) return; // 確保所有資源都到位才執行
 
     if (!splashHiddenRef.current) {
       splashHiddenRef.current = true;
@@ -81,7 +111,12 @@ export default function RootLayout() {
       // Unauthenticated user in the app → back to login
       router.replace('/(auth)');
     }
-  }, [isAuthenticated, isLoading, segments, router]);
+  }, [isAuthenticated, isAppReady, segments, router]);
+
+  // 阻擋渲染
+  if (!isAppReady) {
+    return null;
+  }
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
