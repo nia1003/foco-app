@@ -13,6 +13,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
 import { useSound } from '@/components/SoundProvider';
 import { AppBackground } from '@/components/ui/AppBackground';
+import { DotBackground } from '@/components/ui/DotBackground';
 import { FrostCard } from '@/components/ui/FrostCard';
 import { FocoBar } from '@/components/layout/FocoBar';
 import { useAppTheme } from '@/hooks/useAppTheme';
@@ -135,6 +136,7 @@ export default function SettingsScreen() {
   return (
     <View style={[styles.root, { backgroundColor: screenBg }]}>
       <AppBackground />
+      <DotBackground />
       <FocoBar back />
 
       <ScrollView

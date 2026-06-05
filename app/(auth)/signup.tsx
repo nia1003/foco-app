@@ -18,6 +18,7 @@ import {
 import { useRouter } from 'expo-router';
 import { useSound } from '@/components/SoundProvider';
 import { AppBackground } from '@/components/ui/AppBackground';
+import { DotBackground } from '@/components/ui/DotBackground';
 import { FrostCard } from '@/components/ui/FrostCard';
 import { FocoBar } from '@/components/layout/FocoBar';
 import { useAppTheme } from '@/hooks/useAppTheme';
@@ -48,6 +49,7 @@ export default function SignupScreen() {
   return (
     <View style={[styles.root, { backgroundColor: screenBg }]}>
       <AppBackground />
+      <DotBackground />
       <KeyboardAvoidingView
         style={{ flex: 1 }}
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
