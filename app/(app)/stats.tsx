@@ -34,7 +34,6 @@ import { ShareReceiptModal } from '@/components/share/ShareReceiptModal';
 import { SessionShareCard } from '@/components/share/SessionShareCard';
 import { sessionRecordToShareInput } from '@/components/share/sessionShareUtils';
 import { PETS } from '@/constants/pets';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAppTheme } from '@/hooks/useAppTheme';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 import { usePreferencesStore } from '@/stores/preferencesStore';
@@ -1040,20 +1039,16 @@ function SessionDetailModal({
   petImage: any;
   onClose: () => void;
 }) {
-  const insets = useSafeAreaInsets();
   if (!session) return null;
   const input = sessionRecordToShareInput(session);
-  const closeTop = insets.top + 14;
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.55)' }}>
-        <ScrollView
-          contentContainerStyle={{ padding: 20, paddingTop: closeTop + 40, alignItems: 'center' }}
-          showsVerticalScrollIndicator={false}
-        >
+      <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.55)', justifyContent: 'center', alignItems: 'center' }}>
+        <View>
           <TouchableOpacity
             onPress={onClose}
-            style={{ position: 'absolute', top: closeTop, left: 20, flexDirection: 'row', alignItems: 'center' }}
+            style={{ alignSelf: 'flex-start', marginBottom: 10 }}
+            hitSlop={{ top: 8, right: 8, bottom: 8, left: 8 }}
           >
             <Text style={{ fontSize: 14, fontWeight: '600', color: 'rgba(255,255,255,0.85)', letterSpacing: 0.3 }}>
               × Close
@@ -1070,7 +1065,7 @@ function SessionDetailModal({
             petName={petName}
             petImage={petImage}
           />
-        </ScrollView>
+        </View>
       </View>
     </Modal>
   );
