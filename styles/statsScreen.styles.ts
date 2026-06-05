@@ -264,6 +264,55 @@ export function createStatsStyles({ colors, surfaces, screenBg }: AppTheme) {
       textTransform: 'uppercase' as const, marginBottom: 4,
     },
     typeTileLiveStat: { fontSize: 12, fontWeight: '600', lineHeight: 17 },
+    // ── Dominant type detail (in white card) ─────────────────────────
+    dominantDetail: {
+      marginTop: 16,
+      paddingTop: 16,
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: 'rgba(0,0,0,0.07)',
+      gap: 8,
+    },
+    dominantDetailAccent: {
+      height: 3, borderRadius: 2, marginBottom: 4,
+    },
+    dominantDetailSectionLabel: {
+      fontSize: 10, fontWeight: '700', letterSpacing: 0.9,
+      textTransform: 'uppercase' as const, marginTop: 4,
+    },
+    dominantDetailChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+    dominantDetailChip: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 },
+    dominantDetailChipText: { fontSize: 12, fontWeight: '600' },
+    dominantDetailBody: { fontSize: 13, lineHeight: 20, color: colors.inkSoft },
+    dominantDetailTipRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
+    dominantDetailTipDot: { width: 5, height: 5, borderRadius: 3, marginTop: 8, flexShrink: 0 },
+    dominantDetailStats: {
+      marginTop: 8, paddingTop: 12,
+      borderTopWidth: StyleSheet.hairlineWidth, gap: 4,
+    },
+    dominantDetailStatsLabel: {
+      fontSize: 9, fontWeight: '700', letterSpacing: 1.0,
+      textTransform: 'uppercase' as const, marginBottom: 4,
+    },
+    dominantDetailStatsRow: { flexDirection: 'row', gap: 0 },
+    dominantDetailStatItem: { flex: 1, alignItems: 'center' },
+    dominantDetailStatNum: { fontSize: 18, fontWeight: '700', color: colors.ink },
+    dominantDetailStatCap: { fontSize: 10, color: colors.inkFaint, marginTop: 1 },
+    dominantDetailTrend: { fontSize: 12, fontWeight: '600', marginTop: 4 },
+
+    // ── Other types horizontal scroll ─────────────────────────────────
+    otherTypesScroll: {
+      paddingHorizontal: 18, paddingVertical: 14, gap: 10,
+    },
+    otherTypeCard: {
+      width: 150, borderRadius: 18, padding: 14, gap: 6,
+    },
+    otherTypeIcon: { fontSize: 22, fontWeight: '700' },
+    otherTypeName: { fontSize: 14, fontWeight: '700' },
+    otherTypeTagline: { fontSize: 11, lineHeight: 16 },
+    otherTypeChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 5, marginTop: 4 },
+    otherTypeChip: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999 },
+    otherTypeChipText: { fontSize: 10, fontWeight: '600' },
+
     recentCard: { padding: 22 },
     sessionRow: {
       flexDirection: 'row',
