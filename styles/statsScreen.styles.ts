@@ -317,6 +317,31 @@ export function createStatsStyles({ colors, surfaces, screenBg }: AppTheme) {
       color: surfaces.ctaText,
       letterSpacing: 2,
     },
+
+    dashboardCard: { padding: 14, paddingTop: 16 },
+    dashboardTabsScroll: { marginBottom: 14 },
+    dashboardTabsRow: { flexDirection: 'row', gap: 8 },
+    dashboardTab: {
+      paddingHorizontal: 14,
+      paddingVertical: 7,
+      borderRadius: 9999,
+      backgroundColor: surfaces.panelBg,
+      borderWidth: 1,
+      borderColor: 'rgba(26,22,34,0.10)',
+    },
+    dashboardTabActive: {
+      backgroundColor: surfaces.ctaBg,
+      borderColor: surfaces.ctaBg,
+    },
+    dashboardTabLabel: {
+      fontSize: 13,
+      fontWeight: '500',
+      color: colors.inkSoft,
+    },
+    dashboardTabLabelActive: {
+      color: surfaces.ctaText,
+      fontWeight: '600',
+    },
   });
 }
 
