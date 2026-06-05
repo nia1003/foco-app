@@ -1,15 +1,17 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Text, TouchableOpacity, View } from 'react-native';
+import { useFocusEffect } from 'expo-router';
 import { useSound } from '@/components/SoundProvider';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 import { formatFocusMinutes } from '@/lib/formatFocusDuration';
 import { getFocusLeaderboard } from '@/services/focoService';
 import { createStatsStyles } from '@/styles/statsScreen.styles';
+import { useSocialPrefsStore } from '@/stores/socialPrefsStore';
 import type { LeaderboardEntry, LeaderboardPeriod } from '@/types';
 
 const MOCK_LEADERBOARD: LeaderboardEntry[] = [
   { rank: 1, user_id: 'mock-1', display_name: 'Alex', focus_seconds: 14400, focus_minutes: 240, session_count: 6, is_anonymous: false },
-  { rank: 2, user_id: 'mock-2', display_name: '使用者 No.2', focus_seconds: 11700, focus_minutes: 195, session_count: 5, is_anonymous: true },
+  { rank: 2, user_id: 'mock-2', display_name: 'User', focus_seconds: 11700, focus_minutes: 195, session_count: 5, is_anonymous: true },
   { rank: 3, user_id: 'mock-3', display_name: 'Sam', focus_seconds: 7200, focus_minutes: 120, session_count: 4, is_anonymous: false },
 ];
 
@@ -25,6 +27,7 @@ export function LeaderboardCard({ currentUserId, useMock }: Props) {
   const [rows, setRows] = useState<LeaderboardEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
+  const prefsRevision = useSocialPrefsStore((s) => s.revision);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -47,7 +50,13 @@ export function LeaderboardCard({ currentUserId, useMock }: Props) {
 
   useEffect(() => {
     void load();
-  }, [load]);
+  }, [load, prefsRevision]);
+
+  useFocusEffect(
+    useCallback(() => {
+      void load();
+    }, [load]),
+  );
 
   const setPeriodAndReload = (next: LeaderboardPeriod) => {
     play('tap');
@@ -59,7 +68,7 @@ export function LeaderboardCard({ currentUserId, useMock }: Props) {
       <View style={styles.flatCard}>
         <View style={styles.chartCard}>
           <Text style={styles.chartTitle}>排行榜</Text>
-          <Text style={styles.chartSub}>依本期專注時間排序；匿名顯示為「使用者 No.名次」</Text>
+          <Text style={styles.chartSub}>依本期專注時間排序；匿名顯示為 User</Text>
 
           <View style={styles.leaderboardPeriodRow}>
             {(
@@ -91,7 +100,7 @@ export function LeaderboardCard({ currentUserId, useMock }: Props) {
             <>
               <Text style={styles.leaderboardEmpty}>無法載入排行榜</Text>
               <Text style={styles.leaderboardHint}>
-                請後端執行：supabase/scripts/leaderboard_for_backend.sql
+                請確認 Supabase 已啟用 get_focus_leaderboard RPC（migration 20260603100000）
               </Text>
             </>
           ) : rows.length === 0 ? (

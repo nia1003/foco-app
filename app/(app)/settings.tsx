@@ -17,11 +17,13 @@ import { FrostCard } from '@/components/ui/FrostCard';
 import { FocoBar } from '@/components/layout/FocoBar';
 import { useAppTheme } from '@/hooks/useAppTheme';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
+import { resolveDisplayName } from '@/lib/displayName';
 import {
   createSettingsStyles,
   type SettingsStyles,
 } from '@/styles/settingsScreen.styles';
 import { usePreferencesStore } from '@/stores/preferencesStore';
+import { useSocialPrefsStore } from '@/stores/socialPrefsStore';
 import { useAuthStore } from '@/stores/authStore';
 import { usePetStore } from '@/stores/petStore';
 import { audioService } from '@/services/audioService';
@@ -50,7 +52,6 @@ export default function SettingsScreen() {
   const [notifEnabled, setNotifEnabled] = useState(true);
   const [lbAnonymous, setLbAnonymous] = useState(false);
   const [lbLoading, setLbLoading] = useState(false);
-  const [lbSaving, setLbSaving] = useState(false);
 
   useEffect(() => {
     setNameDraft(userName ?? userEmail?.split('@')[0] ?? '');
@@ -62,13 +63,28 @@ export default function SettingsScreen() {
     getLeaderboardSettings(userId)
       .then((s) => {
         setLbAnonymous(s.anonymous);
+        useSocialPrefsStore.getState().setLeaderboardAnonymous(s.anonymous);
       })
       .catch(() => {})
       .finally(() => setLbLoading(false));
   }, [userId]);
 
-  const displayName = userName ?? userEmail?.split('@')[0] ?? '—';
+  const displayName = resolveDisplayName({ authName: userName, email: userEmail });
   const initial = displayName[0]?.toUpperCase() ?? '?';
+
+  const handleAnonymousChange = async (next: boolean) => {
+    if (!userId || lbLoading) return;
+    playToggle(next);
+    const prev = lbAnonymous;
+    setLbAnonymous(next);
+    try {
+      await updateLeaderboardSettings(userId, { anonymous: next });
+      useSocialPrefsStore.getState().setLeaderboardAnonymous(next);
+    } catch {
+      setLbAnonymous(prev);
+      Alert.alert('更新失敗', '請稍後再試');
+    }
+  };
 
   const handleSaveName = async () => {
     const trimmed = nameDraft.trim();
@@ -82,23 +98,6 @@ export default function SettingsScreen() {
     if (error) Alert.alert('更新失敗', error);
     else play('tap');
   };
-
-  const handleSaveLeaderboard = async () => {
-    if (!userId) return;
-    setLbSaving(true);
-    try {
-      await updateLeaderboardSettings(userId, {
-        anonymous: lbAnonymous,
-      });
-      play('tap');
-      Alert.alert('已儲存', '排行榜設定已更新');
-    } catch {
-      Alert.alert('儲存失敗', '請稍後再試');
-    } finally {
-      setLbSaving(false);
-    }
-  };
-
   const handlePickAvatar = async () => {
     const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!perm.granted) {
@@ -183,36 +182,6 @@ export default function SettingsScreen() {
           </FrostCard>
         </Section>
 
-        <Section label="排行榜" styles={styles}>
-          <FrostCard radius={20} padded={false}>
-            <Text style={[styles.rowSub, styles.leaderboardIntro]}>
-              本期有完成專注紀錄即會出現在 Stats 排行榜（依專注時間排序）。
-            </Text>
-            <View style={styles.divider} />
-            <ToggleRow
-              styles={styles}
-              label="匿名上榜"
-              sub="開啟後顯示為「使用者 No.名次」，不顯示你的名稱"
-              value={lbAnonymous}
-              disabled={lbLoading}
-              onChange={(v) => {
-                playToggle(v);
-                setLbAnonymous(v);
-              }}
-            />
-            <View style={styles.divider} />
-            <TouchableOpacity
-              style={[styles.saveBtn, styles.saveBtnInCard, (lbSaving || lbLoading) && styles.saveBtnDisabled]}
-              onPress={handleSaveLeaderboard}
-              disabled={lbSaving || lbLoading || !userId}
-            >
-              <Text style={styles.saveBtnText}>
-                {lbSaving ? '儲存中…' : '儲存'}
-              </Text>
-            </TouchableOpacity>
-          </FrostCard>
-        </Section>
-
         <Section label="PREFERENCES" styles={styles}>
           <FrostCard radius={20} padded={false}>
             <ToggleRow
@@ -245,6 +214,17 @@ export default function SettingsScreen() {
               onChange={(v) => {
                 playToggle(v);
                 setNotifEnabled(v);
+              }}
+            />
+            <View style={styles.divider} />
+            <ToggleRow
+              styles={styles}
+              label="匿名顯示"
+              sub="預設顯示名稱；開啟後排行榜與自習室改為 User，不顯示任務"
+              value={lbAnonymous}
+              disabled={lbLoading || !userId}
+              onChange={(v) => {
+                void handleAnonymousChange(v);
               }}
             />
           </FrostCard>

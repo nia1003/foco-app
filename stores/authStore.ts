@@ -3,7 +3,9 @@
 // 取代原本的 SecureStore JWT 版本
 // ─────────────────────────────────────────────
 import { create } from 'zustand';
+import { resolveDisplayName } from '@/lib/displayName';
 import { clearLocalSupabaseSession, getCurrentSession, isStaleAuthSessionError, supabase } from '@/lib/supabase';
+import { ensureUserDisplayNameSynced } from '@/services/focoService';
 import { usePetStore } from '@/stores/petStore';
 
 let authStateSubscription: { unsubscribe: () => void } | null = null;
@@ -31,13 +33,23 @@ export const useAuthStore = create<AuthState>((set) => ({
     try {
       const session = await getCurrentSession();
 
+      const metaName = (session?.user.user_metadata?.name as string) ?? null;
+      const email = session?.user.email ?? null;
+      const resolvedName = session
+        ? resolveDisplayName({ authName: metaName, email })
+        : null;
+
       set({
         isAuthenticated: !!session,
         userId: session?.user.id ?? null,
-        userEmail: session?.user.email ?? null,
-        userName: (session?.user.user_metadata?.name as string) ?? null,
+        userEmail: email,
+        userName: resolvedName,
         isLoading: false,
       });
+
+      if (session?.user.id) {
+        void ensureUserDisplayNameSynced(session.user.id, email, metaName);
+      }
 
       // 監聽後續的登入 / 登出事件
       authStateSubscription?.unsubscribe();
@@ -49,13 +61,15 @@ export const useAuthStore = create<AuthState>((set) => ({
         }
 
         if (session) {
-          // Any event with a valid session → user is authenticated, update profile fields
+          const metaName = (session.user.user_metadata?.name as string) ?? null;
+          const email = session.user.email ?? null;
           set({
             isAuthenticated: true,
             userId: session.user.id,
-            userEmail: session.user.email ?? null,
-            userName: (session.user.user_metadata?.name as string) ?? null,
+            userEmail: email,
+            userName: resolveDisplayName({ authName: metaName, email }),
           });
+          void ensureUserDisplayNameSynced(session.user.id, email, metaName);
         } else if (event === 'SIGNED_OUT' || event === 'TOKEN_REFRESHED') {
           // Only clear auth for definitive logout/refresh-failure events.
           // INITIAL_SESSION or USER_UPDATED with a null session are transient — ignore them
@@ -97,19 +111,23 @@ export const useAuthStore = create<AuthState>((set) => ({
       const { data, error } = await supabase.auth.updateUser({ data: meta });
       if (error) return { error: error.message };
 
+      const profileRow: Record<string, unknown> = { id: user.id, email: user.email };
+      if (name !== undefined) profileRow.name = name.trim();
+
       if (name !== undefined) {
         const { error: profileError } = await supabase
           .from('users')
-          .upsert(
-            { id: user.id, email: user.email, name: name.trim() },
-            { onConflict: 'id' },
-          );
+          .upsert(profileRow, { onConflict: 'id' });
         if (profileError) return { error: profileError.message };
       }
 
-      set({
-        userName: (data.user?.user_metadata?.name as string) ?? null,
-      });
+      if (name === undefined) {
+        set({
+          userName: (data.user?.user_metadata?.name as string) ?? null,
+        });
+      } else {
+        set({ userName: name.trim() });
+      }
       return {};
     } catch {
       return { error: 'Update failed' };
