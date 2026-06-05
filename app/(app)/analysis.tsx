@@ -610,7 +610,7 @@ const styles = StyleSheet.create({
   colDivider: { width: StyleSheet.hairlineWidth, height: 34, backgroundColor: 'rgba(0,0,0,0.08)' },
 
   departureBlock: {
-    paddingHorizontal: 20, paddingVertical: 14, gap: 6,
+    paddingTop: 4, paddingBottom: 6, gap: 6,
   },
   departureRow: {
     flexDirection: 'row', alignItems: 'center', gap: 8,
