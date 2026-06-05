@@ -13,6 +13,7 @@ import {
 import { useRouter } from 'expo-router';
 import { useSound } from '@/components/SoundProvider';
 import { AppBackground } from '@/components/ui/AppBackground';
+import { DotBackground } from '@/components/ui/DotBackground';
 import { FrostCard } from '@/components/ui/FrostCard';
 import { FocoBar } from '@/components/layout/FocoBar';
 import { useAppTheme } from '@/hooks/useAppTheme';
@@ -49,6 +50,7 @@ export default function FocusTypeScreen() {
   return (
     <View style={[styles.root, { backgroundColor: screenBg }]}>
       <AppBackground />
+      <DotBackground />
       <View style={styles.content}>
         <FocoBar back />
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={localStyles.scrollContent}>
