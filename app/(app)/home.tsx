@@ -29,7 +29,6 @@ import Reanimated, {
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useSound } from '@/components/SoundProvider';
-import { AppBackground } from '@/components/ui/AppBackground';
 import { DotBackground } from '@/components/ui/DotBackground';
 import { useAppTheme } from '@/hooks/useAppTheme';
 import { FocoBar } from '@/components/layout/FocoBar';
@@ -491,7 +490,7 @@ export default function HomeScreen() {
 
   return (
     <KeyboardAvoidingView style={[styles.root, { backgroundColor: page1Bg }]} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
-      <AppBackground />
+      
       <GestureDetector gesture={panGesture}>
         <Reanimated.View style={[styles.pageStack, animStyle]}>
 

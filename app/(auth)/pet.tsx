@@ -6,7 +6,7 @@ import React, { useState } from 'react';
 import { Image, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSound } from '@/components/SoundProvider';
-import { AppBackground } from '@/components/ui/AppBackground';
+import { DotBackground } from '@/components/ui/DotBackground';
 import { FrostCard } from '@/components/ui/FrostCard';
 import { FocoBar } from '@/components/layout/FocoBar';
 import { PETS } from '@/constants/pets';
@@ -27,7 +27,7 @@ export default function CompanionScreen() {
 
   return (
     <View style={[styles.root, { backgroundColor: screenBg }]}>
-      <AppBackground />
+      <DotBackground />
       <View style={styles.content}>
         <FocoBar back />
 

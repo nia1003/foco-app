@@ -13,7 +13,7 @@ import {
   View,
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { AppBackground } from '@/components/ui/AppBackground';
+import { DotBackground } from '@/components/ui/DotBackground';
 import { Colors } from '@/constants/theme';
 import { useAuthStore } from '@/stores/authStore';
 import { getWeekSessions } from '@/services/focoService';
@@ -137,7 +137,7 @@ export default function DayLogScreen() {
 
   return (
     <View style={[styles.root, { backgroundColor: screenBg }]} {...panResponder.panHandlers}>
-      <AppBackground />
+      <DotBackground />
 
       {/* Header */}
       <View style={styles.header}>

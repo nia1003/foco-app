@@ -24,7 +24,7 @@ import Svg, {
   Rect,
 } from 'react-native-svg';
 import { useSound } from '@/components/SoundProvider';
-import { AppBackground } from '@/components/ui/AppBackground';
+import { DotBackground } from '@/components/ui/DotBackground';
 import { FocoBar } from '@/components/layout/FocoBar';
 import { useAppTheme } from '@/hooks/useAppTheme';
 import { useAuthStore } from '@/stores/authStore';
@@ -235,7 +235,7 @@ export default function AnalysisScreen() {
 
   return (
     <View style={[styles.root, { backgroundColor: screenBg, paddingTop: insets.top }]}>
-      <AppBackground />
+      <DotBackground />
       <FocoBar back />
 
       <ScrollView

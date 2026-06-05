@@ -16,7 +16,7 @@ import {
 import { useBottomTabBarHeight } from '@react-navigation/bottom-tabs';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { AppBackground } from '@/components/ui/AppBackground';
+import { DotBackground } from '@/components/ui/DotBackground';
 import { FrostCard } from '@/components/ui/FrostCard';
 import { FocoBar } from '@/components/layout/FocoBar';
 import { PetRenderer } from '@/components/pets/PetRenderer';
@@ -54,7 +54,7 @@ export default function PetCollectionScreen() {
 
   return (
     <View style={[styles.root, { backgroundColor: screenBg }]}>
-      <AppBackground />
+      <DotBackground />
 
       {/* FocoBar */}
       <View style={[styles.barWrap, { paddingTop: insets.top }]}>

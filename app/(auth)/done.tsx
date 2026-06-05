@@ -5,7 +5,7 @@ import React from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSound } from '@/components/SoundProvider';
-import { AppBackground } from '@/components/ui/AppBackground';
+import { DotBackground } from '@/components/ui/DotBackground';
 import { FrostCard } from '@/components/ui/FrostCard';
 import { FocoBar } from '@/components/layout/FocoBar';
 import { Colors } from '@/constants/theme';
@@ -21,7 +21,7 @@ export default function DoneScreen() {
 
   return (
     <View style={[styles.root, { backgroundColor: screenBg }]}>
-      <AppBackground />
+      <DotBackground />
       <FocoBar back />
 
       <View style={localStyles.content}>

@@ -21,7 +21,7 @@ import {
 import { useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PetRenderer } from '@/components/pets/PetRenderer';
-import { AppBackground } from '@/components/ui/AppBackground';
+import { DotBackground } from '@/components/ui/DotBackground';
 import { FrostCard } from '@/components/ui/FrostCard';
 import { FocoBar } from '@/components/layout/FocoBar';
 import { Colors } from '@/constants/theme';
@@ -197,7 +197,7 @@ export default function PetInfoScreen() {
 
   return (
     <View style={[styles.root, { backgroundColor: screenBg }]}>
-      <AppBackground />
+      <DotBackground />
 
       {/* FocoBar floats above everything */}
       <View style={styles.barWrap}>

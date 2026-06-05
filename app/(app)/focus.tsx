@@ -12,7 +12,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { FocusBgmSheet } from '@/components/focus/FocusBgmSheet';
 import { StudyRoomSheet } from '@/components/focus/StudyRoomSheet';
 import { FocoBar } from '@/components/layout/FocoBar';
-import { AppBackground } from '@/components/ui/AppBackground';
+import { DotBackground } from '@/components/ui/DotBackground';
 import { WavyTimer } from '@/components/ui/WavyTimer';
 import { useAppTheme } from '@/hooks/useAppTheme';
 import { PETS } from '@/constants/pets';
@@ -292,7 +292,7 @@ export default function FocusScreen() {
 
   return (
     <View style={[styles.root, { backgroundColor: screenBg }]}>
-      <AppBackground />
+      <DotBackground />
       <FocoBar />
 
       <View style={styles.content}>

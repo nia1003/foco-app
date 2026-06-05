@@ -11,7 +11,7 @@ import {
   View,
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { AppBackground } from '@/components/ui/AppBackground';
+import { DotBackground } from '@/components/ui/DotBackground';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 import { completeSession, updateTaskProgress } from '@/services/focoService';
 import { notifyTaskCompleted } from '@/lib/notifications';
@@ -216,7 +216,7 @@ export default function ReflectionScreen() {
 
   return (
     <View style={styles.root}>
-      <AppBackground />
+      <DotBackground />
 
       <KeyboardAvoidingView
         style={styles.keyboardAvoider}
