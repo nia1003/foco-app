@@ -48,3 +48,7 @@ yarn-error.*
 
 # Claude Code worktrees (local session artifacts — not part of the repo)
 .claude/worktrees/
+
+# PPTX working files
+unpacked/
+*.pptx
