@@ -32,18 +32,28 @@ export function PetDetailModal({ visible, petId, petLevel = 1, onClose }: PetDet
  
   // 建立一個 ref 來綁定截圖的卡片區域
   const viewShotRef = useRef<View>(null);
- 
+  
+  // 把 useState 搬到所有的 if return 前面！
+  const [pageIndex, setPageIndex] = useState(0); 
+
+  const { pets } = usePetStore();
   const pet = PETS.find((p) => p.id === petId);
-  const petState = usePetStore((s) => s.pets.find((p) => p.id === petId));
+  const petState = pets.find((p) => p.id === petId); // 確保每次 render 都重新從 store 找最新資料
+  
   if (!pet) return null;
+
+  const xpCurrent = petState?.xp ?? 0;
+  const xpNext = (petState?.xp_next_level && petState.xp_next_level > 0) 
+    ? petState.xp_next_level 
+    : 100; // 如果後端還沒給數值，顯示 100 作為基準
 
   const imageSource = petLevel >= 5 && pet.upgradeImage ? pet.upgradeImage : pet.image;
   const safeAccent = pet.accent ?? '#FACC15';
-  const xpCurrent = petState?.xp ?? 0;
-  const xpNext = petState?.xp_next_level ?? 0;
+  //const xpCurrent = petState?.xp ?? 0;
+  //const xpNext = petState?.xp_next_level ?? 100;
   const xpProgress = xpNext > 0 ? Math.min(xpCurrent / xpNext, 1) : 0;
   const xpPercent = Math.round(xpProgress * 100);
-  const [pageIndex, setPageIndex] = useState(0);
+  const xpRemaining = Math.max(0, xpNext - xpCurrent);
   const CARD_WIDTH = SCREEN_W * 0.82;
   const PAGE_WIDTH = CARD_WIDTH - 48; // 卡片左右 padding 各 24
 
@@ -154,7 +164,7 @@ export function PetDetailModal({ visible, petId, petLevel = 1, onClose }: PetDet
                 />
               </View>
               <Text style={[styles.xpHint, { color: colors.inkSoft }]}>
-                {petLevel >= 5 ? '已達最高等級 🏆' : `再 ${xpNext - xpCurrent} XP 升到 Lv.${petLevel + 1}`}
+                {petLevel >= 5 ? '已達最高等級 🏆' : xpRemaining === 0 ? '準備升級 ✨' : `再 ${xpRemaining} XP 升到 Lv.${petLevel + 1}`}
               </Text>
             </View>
 
