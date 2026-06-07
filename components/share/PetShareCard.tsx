@@ -41,8 +41,10 @@ export function PetShareCard({ petDef, dbPet, cardWidth = DEFAULT_W }: PetShareC
   const xpProgress = dbPet.xp_next_level > 0
     ? Math.min(dbPet.xp / dbPet.xp_next_level, 1)
     : 1;
+  const xpPercent = Math.round(xpProgress * 100);
   const accent = petDef.accent ?? '#FACC15';
-  const bgRgb = hexToRgb(accent);
+  const safeAccent = accent;
+  const bgRgb = hexToRgb(safeAccent);
   const bgColor = `rgba(${bgRgb},0.08)`;
   const isEvolved = level >= 5;
   const petImage = isEvolved && petDef.upgradeImage ? petDef.upgradeImage : petDef.image;
@@ -85,10 +87,21 @@ export function PetShareCard({ petDef, dbPet, cardWidth = DEFAULT_W }: PetShareC
       <View style={styles.xpSection}>
         <View style={styles.xpLabelRow}>
           <Text style={styles.xpLabel}>EXPERIENCE</Text>
-          <Text style={styles.xpNums}>{dbPet.xp} / {dbPet.xp_next_level} XP</Text>
+          <Text style={styles.xpNums}>
+            {isEvolved ? 'MAX LEVEL' : `${dbPet.xp} / ${dbPet.xp_next_level} XP`}
+          </Text>
+        </View>
+        <View style={styles.xpMetaRow}>
+          <Text style={styles.xpMetaLabel}>Lv.{level}</Text>
+          <Text style={styles.xpMetaValue}>{isEvolved ? '100%' : `${xpPercent}%`}</Text>
         </View>
         <View style={styles.xpTrack}>
-          <View style={[styles.xpFill, { width: `${xpProgress * 100}%` as any, backgroundColor: accent }]} />
+          <View 
+            style={[
+              styles.xpFill, 
+              { width: `${isEvolved ? 100 : xpPercent}%` as any, backgroundColor: safeAccent }
+            ]} 
+          />
         </View>
       </View>
 
@@ -190,12 +203,32 @@ const styles = StyleSheet.create({
   xpLabelRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 6 },
   xpLabel: { fontFamily: MONO, fontSize: 9, color: '#999', letterSpacing: 1.2 },
   xpNums: { fontFamily: MONO, fontSize: 9, color: '#999', letterSpacing: 0.5 },
+  xpMetaRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+  xpMetaLabel: {
+    fontFamily: MONO,
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#2d2d2d',
+  },
+  xpMetaValue: {
+    fontFamily: MONO,
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#6b7280',
+  },
   xpTrack: {
-    height: 6, borderRadius: 3,
+    height: 10,
+    borderRadius: 9999,
     backgroundColor: 'rgba(0,0,0,0.08)',
     overflow: 'hidden',
+    marginTop: 8,
   },
-  xpFill: { height: 6, borderRadius: 3 },
+  xpFill: { height: '100%', borderRadius: 999 },
 
   divider: {
     height: 1,

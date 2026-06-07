@@ -1,6 +1,9 @@
 import React, { Suspense, useState, useCallback, useEffect, useRef } from 'react';
 import { Image, View, StyleProp, ViewStyle, StyleSheet } from 'react-native';
 import { Canvas, useFrame } from '@react-three/fiber';
+import { useThree } from '@react-three/fiber';
+import * as THREE from 'three';
+import { BlurView } from 'expo-blur';
 import type { Pet } from '@/constants/pets';
 
 // 加入 setTimeout 緩衝，防止 React 無限迴圈報錯
@@ -39,10 +42,11 @@ interface PetRendererProps {
   force2D?: boolean;
   level?: number;
   scaleMultiplier?: number;
+  silhouette?: boolean;
 }
 
 export function PetRenderer({ 
-  pet, size, interactive = true, style, force2D = false, level = 1, scaleMultiplier = 1
+  pet, size, interactive = true, style, force2D = false, level = 1, scaleMultiplier = 1, silhouette = false
 }: PetRendererProps) {
   
   const isEvolved = level >= 5;
@@ -65,8 +69,7 @@ export function PetRenderer({
 
     return (
       <View style={[{ width: size, height: size, justifyContent: 'center', alignItems: 'center' }, style]}>
-        
-        {/* 2D 實體圖層 */}
+        {/* 2D placeholder while 3D model loads */}
         {!isModelReady && (
           <View style={[StyleSheet.absoluteFill, { justifyContent: 'center', alignItems: 'center', zIndex: 10 }]}>
             <Image
@@ -78,7 +81,7 @@ export function PetRenderer({
           </View>
         )}
 
-        {/* 3D 容器層 */}
+        {/* 3D canvas container */}
         <View 
           style={{ 
             position: 'absolute', 
@@ -101,14 +104,17 @@ export function PetRenderer({
             
             <Suspense fallback={null}>
               <ModelLoadNotifier onLoaded={handleModelLoaded} />
-              
-              {/* 🌟 換成我們客製化的 FloatingWrapper */}
+              {/* 如果外層傳入 silhouette，使用 scene.overrideMaterial 來渲染黑色剪影 */}
+              { silhouette ? <SilhouetteOverride /> : null }
               <FloatingWrapper position={pet.position || [0, 0, 0]} scale={safeScale as any} rotation={pet.rotation || [0, 0, 0]}>
                 <ActiveModelComponent key={`model-${pet.id}`} />
               </FloatingWrapper>
 
             </Suspense>
           </Canvas>
+          {silhouette && isModelReady && (
+            <BlurView intensity={30} tint="dark" style={StyleSheet.absoluteFill} />
+          )}
         </View>
 
       </View>
@@ -119,6 +125,24 @@ export function PetRenderer({
   return (
     <View style={[{ width: size, height: size, justifyContent: 'center', alignItems: 'center' }, style]}>
       <Image key={`2d-${pet.id}-${level}`} source={activeImage} style={{ width: size * 0.8, height: size * 0.8 }} resizeMode="contain" />
+      {silhouette && (
+        <BlurView intensity={30} tint="dark" style={[StyleSheet.absoluteFill, { borderRadius: 8 }]} />
+      )}
     </View>
   );
+}
+
+function SilhouetteOverride() {
+  const { scene } = useThree();
+  useEffect(() => {
+    const prev = (scene as any).overrideMaterial;
+    // 使用灰色剪影讓使用者無法辨識細節
+    const mat = new THREE.MeshBasicMaterial({ color: 0x333333 });
+    (scene as any).overrideMaterial = mat;
+    return () => {
+      (scene as any).overrideMaterial = prev;
+      mat.dispose();
+    };
+  }, [scene]);
+  return null;
 }

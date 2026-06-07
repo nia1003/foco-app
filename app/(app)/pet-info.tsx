@@ -9,6 +9,7 @@ import {
   Alert,
   Animated,
   Dimensions,
+  Easing,
   Keyboard,
   Modal,
   PanResponder,
@@ -84,6 +85,7 @@ export default function PetInfoScreen() {
   const level = Math.min(Math.max(pet.level, 1), 5) as 1 | 2 | 3 | 4 | 5;
   const info = LEVEL_INFO[level];
   const xpProgress = pet.xp_next_level > 0 ? pet.xp / pet.xp_next_level : 1;
+  const safeAccent = petDef.accent ?? '#FACC15';
 
   // ── Pet share card ───────────────────────────
   const [showShare, setShowShare] = useState(false);
@@ -113,6 +115,9 @@ export default function PetInfoScreen() {
   const chatBarBottom = useRef(new Animated.Value(PEEK_H + 10)).current;
   // Chat bar fades in on mount and greeting fades in shortly after
   const chatBarOpacity = useRef(new Animated.Value(0)).current;
+
+  const xpBarAnim = useRef(new Animated.Value(0)).current;
+  const xpFillWidth = xpBarAnim.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] });
 
   // On mount: fade in chat bar, then show auto-greeting
   useEffect(() => {
@@ -150,6 +155,15 @@ export default function PetInfoScreen() {
     });
     return () => { show.remove(); hide.remove(); };
   }, []);
+
+  useEffect(() => {
+    Animated.timing(xpBarAnim, {
+      toValue: Math.min(Math.max(xpProgress, 0), 1),
+      duration: 900,
+      easing: Easing.out(Easing.quad),
+      useNativeDriver: false,
+    }).start();
+  }, [xpProgress, xpBarAnim]);
 
   const sendChat = async () => {
     const trimmed = chatText.trim();
@@ -281,7 +295,7 @@ export default function PetInfoScreen() {
           <View style={styles.peekXpBarBg}>
             <View style={[styles.peekXpBarFill, {
               width: `${Math.min(xpProgress * 100, 100)}%` as any,
-              backgroundColor: petDef.accent,
+              backgroundColor: safeAccent,
             }]} />
           </View>
 
@@ -307,12 +321,22 @@ export default function PetInfoScreen() {
               <View style={styles.xpHeader}>
                 <Text style={styles.xpLabel}>Experience</Text>
                 <Text style={styles.xpNumbers}>
-                  {pet.xp}{' '}
-                  <Text style={styles.xpMax}>/ {pet.xp_next_level} XP</Text>
+                  Lv.{level}
                 </Text>
               </View>
-              <View style={styles.xpBarBg}>
-                <View style={[styles.xpBarFill, { width: `${Math.min(xpProgress * 100, 100)}%` as any }]} />
+              <View style={styles.levelProgressRow}>
+                <Text style={styles.levelProgressLabel}>Lv.{level}</Text>
+                <Text style={styles.levelProgressValue}>
+                  {pet.xp} / {pet.xp_next_level} XP
+                </Text>
+              </View>
+              <View style={styles.levelProgressTrack}>
+                <Animated.View
+                  style={[
+                    styles.levelProgressFill,
+                    { width: xpFillWidth, backgroundColor: safeAccent },
+                  ]}
+                />
               </View>
               {level < 5 ? (
                 <Text style={styles.xpHint}>再 {pet.xp_next_level - pet.xp} XP 升到 Lv.{level + 1}</Text>
@@ -362,7 +386,7 @@ export default function PetInfoScreen() {
             {/* ── Share pet card button ── */}
             <View style={styles.shareSection}>
               <TouchableOpacity
-                style={[styles.sharePetBtn, { backgroundColor: petDef.accent }]}
+                style={[styles.sharePetBtn, { backgroundColor: safeAccent }]}
                 onPress={() => setShowShare(true)}
                 activeOpacity={0.85}
               >
@@ -382,7 +406,7 @@ export default function PetInfoScreen() {
           </View>
           <View style={styles.shareModalBtns}>
             <TouchableOpacity
-              style={[styles.shareModalBtn, { backgroundColor: petDef.accent }]}
+              style={[styles.shareModalBtn, { backgroundColor: safeAccent }]}
               onPress={handleSharePet}
               activeOpacity={0.85}
             >
@@ -631,6 +655,31 @@ const styles = StyleSheet.create({
     color: Colors.ink,
   },
   xpMax: { fontSize: 14, fontWeight: '400', color: Colors.inkSoft },
+  levelProgressRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 10,
+  },
+  levelProgressLabel: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: Colors.ink,
+  },
+  levelProgressValue: {
+    fontSize: 12,
+    color: Colors.inkSoft,
+  },
+  levelProgressTrack: {
+    height: 10,
+    borderRadius: 9999,
+    backgroundColor: 'rgba(20,16,28,0.08)',
+    overflow: 'hidden',
+  },
+  levelProgressFill: {
+    height: '100%',
+    borderRadius: 9999,
+  },
   xpBarBg: {
     height: 8,
     borderRadius: 9999,
