@@ -1,5 +1,9 @@
 # FOCO
 
+> **English summary.** FOCO is a focus-companion mobile app in which a virtual pet grows as the user completes focus sessions. Each timed session earns XP and levels up the pet, turning "getting things done" into a game. The app tracks pauses and app switches during a session, prompts a short reflection afterward, and summarizes focus time, common distractions, and a working-style profile.
+>
+> It is written in TypeScript with React Native (Expo SDK 54) and expo-router, uses Supabase (PostgreSQL with row-level security and Deno edge functions) for scoring, XP, and session storage, renders a 3D pet with Three.js in a WebView, and runs type checks and EAS builds through GitHub Actions. FOCO was built as a team project at National Taiwan University (Spring 2026); a data-structures analysis of its design is in [nia1003/dsap_final](https://github.com/nia1003/dsap_final). Documentation below is in Traditional Chinese.
+
 專注即成長 — 你的專注讓寵物升級。
 
 ## 專案簡介
